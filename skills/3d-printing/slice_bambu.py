@@ -10,6 +10,9 @@ Usage:
 --printer P1S | H2S       the printer (Bambu Lab, 0.4 mm nozzle). Profiles are Bambu's own system
                           presets: 0.20 mm Standard, Bambu PETG HF, Textured PEI plate.
 --filament NAME           a Bambu system filament preset instead of PETG HF for that printer.
+--log PRINT_LOG.csv       add one row per part to the build's print log (builds/B00n/print_log.csv),
+                          state "sliced"; print_log.py (organization add-on) updates it from the
+                          printer as the plate prints.
 
 Everything lands on one plate (Bambu arranges it). The 3MF holds the plate's G-code, so it can be
 sent to the printer as is, and the settings it was sliced with, so the print can be repeated.
@@ -17,6 +20,7 @@ Objects are named after the part (e.g. "LSN-0001 base rev A"), never after a loc
 Needs Bambu Studio installed. Standard-library Python only.
 """
 import argparse
+import csv
 import json
 import os
 import re
@@ -81,6 +85,7 @@ def main():
     ap.add_argument("--part", action="append", required=True, metavar="STL:COUNT[:flip]")
     ap.add_argument("--out", required=True)
     ap.add_argument("--filament")
+    ap.add_argument("--log")
     args = ap.parse_args()
 
     presets = dict(PRINTERS[args.printer])
@@ -97,7 +102,7 @@ def main():
             files[kind] = os.path.join(work, kind + ".json")
             json.dump(d, open(files[kind], "w", encoding="utf-8"), indent=1)
 
-        models = []
+        models, logged = [], []
         for spec in args.part:
             m = re.match(r"^(.+?\.stl)(?::(\d+))?(?::(flip))?$", spec, re.I)
             if not m:
@@ -117,6 +122,7 @@ def main():
                         v[k] -= zmin
             write_stl(local, tris, name)
             models += [os.path.basename(local)] * count
+            logged.append((os.path.basename(stl).split("_")[0], name, count))
 
         out_name = os.path.basename(args.out)
         cmd = [os.path.join(STUDIO, "bambu-studio.exe"), "--slice", "0", "--arrange", "1",
@@ -133,6 +139,17 @@ def main():
         info = z.read("Metadata/slice_info.config").decode()
         secs = re.search(r'key="prediction" value="(\d+)"', info)
         grams = re.search(r'key="weight" value="([\d.]+)"', info)
+        if args.log:
+            fields = ["pn", "description", "qty", "file", "printer", "filament", "state", "started", "finished", "notes"]
+            new = not os.path.exists(args.log)
+            with open(args.log, "a", encoding="utf-8", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
+                if new:
+                    w.writeheader()
+                for pn, desc, count in logged:
+                    w.writerow({"pn": pn, "description": desc, "qty": count, "file": os.path.basename(args.out),
+                                "printer": "-", "filament": "-", "state": "sliced", "started": "-",
+                                "finished": "-", "notes": f"sliced for {args.printer}"})
         print(f"wrote {args.out}: {args.printer}, {presets['process']}, {presets['filament']}, {PLATE}")
         print(f"  {len(models)} parts on 1 plate; about {int(secs.group(1)) / 3600:.1f} h, {grams.group(1)} g"
               if secs and grams else "  (no time/weight in slice info)")

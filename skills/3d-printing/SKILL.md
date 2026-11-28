@@ -39,8 +39,14 @@ which printer and filament made each part, so a bad batch can be traced.
 4. The 3MF holds the G-code: the human sends it to the printer as it is.
 
 ## Recording
-- File the 3MFs in the build's folder: `builds/B00n/B00n_print_<printer>.3mf` (Git LFS).
-- When the parts are printed, record in `builds/B00n/build.yaml` which file was printed, on which
-  printer, with which filament (brand, colour, lot if known), and the date.
+- File the 3MFs in the build's folder: `builds/B00n/B00n_print_<printer>.3mf` (Git LFS). Every plate
+  that was sliced stays there, printed or not.
+- **Print log** (`builds/B00n/print_log.csv`): one row per part per plate, with `pn, description,
+  qty, file, printer, filament, state, started, finished, notes`. `slice_bambu.py --log` adds the
+  rows as "sliced". As the plate prints, the state moves to printing, then done (or failed), with
+  the printer, the filament from the active AMS slot, and the times. Another plate that only
+  repeats parts already printed becomes "not used". The log shows what still needs printing.
+- Organization add-on: `print_log.py update` reads the printers (read-only) and updates every
+  build's log; `print_log.py todo` lists what is not printed yet.
 - After a fix to a printed part (a new export in A02), slice again; the old 3MF stays with the
   build that used it.
