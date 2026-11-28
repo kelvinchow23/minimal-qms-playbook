@@ -16,7 +16,8 @@ order) are in the organization add-on, not here.
 
 1. The build document is approved for build (G2) or released (SOP-002 section 5, SOP-005).
    Parts for design work before G2 are the exception; mark them `proto` in `notes`.
-2. Every supplier is in `purchasing/suppliers.csv`. Add a new supplier before its first
+2. Every supplier is on the organization's approved list (`suppliers.csv` in the lab repository,
+   minimalQMS INTERFACES "Lab repository"). Add a new supplier before its first
    order, with a basis (SOP-005 section 3). Parts whose A01 Purchasing column says "any
    supplier" need no approved supplier.
 3. Prices have a date. Check any price older than 90 days.
@@ -73,7 +74,7 @@ The BOM (A01) is per unit. What to order is decided now, by the human, for one b
 | Upload file per supplier (draft until the req is made) | `builds/B00n/<supplier>-<date>.csv` | when the order is decided |
 | Order file as submitted | `purchasing/requisitions/<order_ref>.csv` | after ordering (`record_order.py`) |
 | One line per item ordered | `purchasing/purchases.csv` | after ordering (`record_order.py`) |
-| Approved suppliers | `purchasing/suppliers.csv` | before a supplier's first order |
+| Approved suppliers (status, basis, evidence) | lab repository `suppliers.csv` | before a supplier's first order |
 
 ## Recording the order
 
