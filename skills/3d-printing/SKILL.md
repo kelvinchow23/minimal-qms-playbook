@@ -38,6 +38,16 @@ which printer and filament made each part, so a bad batch can be traced.
    the right way up. Report the print time and filament use the script prints.
 4. The 3MF holds the G-code: the human sends it to the printer as it is.
 
+## Sending a plate to the printer
+1. Before sending, read the printer's AMS (organization add-on: `bambu_status.py`, read-only) and
+   check a slot holds the filament the plate was sliced for. Tell the human which slot; flag a
+   mismatch (e.g. only PLA loaded for a PETG part).
+2. Show the human the plate preview, print time and filament use; send only on their OK.
+3. Open the plate in Bambu Connect (organization add-on: `bambu_connect_send.py <plate.3mf>`). The
+   human picks the printer and the AMS slot and presses Print there; the agent never prints.
+4. Update the print log once it starts, and again when it finishes or fails. A failed plate stays
+   in the build folder with the cause in the log, so the failure can be explained later.
+
 ## Recording
 - File the 3MFs in the build's folder: `builds/B00n/B00n_print_<printer>.3mf` (Git LFS). Every plate
   that was sliced stays there, printed or not.
