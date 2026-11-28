@@ -66,9 +66,18 @@ section 8), not per printer, in the lab repository's `qualifications.csv`:
 - **Print log** (`builds/B00n/print_log.csv`): one row per part per plate, with `pn, description,
   qty, file, printer, filament, state, started, finished, notes`. `slice_bambu.py --log` adds the
   rows as "sliced". As the plate prints, the state moves to printing, then done (or failed), with
-  the printer, the filament from the active AMS slot, and the times. Another plate that only
+  the printer (its `EQ-nnn` from the lab repository, then its name, e.g. `EQ-004 headache (P1S)`;
+  never its serial), the filament from the active AMS slot, and the times. Another plate that only
   repeats parts already printed becomes "not used". The log shows what still needs printing.
 - Organization add-on: `print_log.py update` reads the printers (read-only) and updates every
   build's log; `print_log.py todo` lists what is not printed yet.
+- **Build record:** when the first plate is sliced, the build has started: open
+  `builds/B00n/build.yaml` if it does not exist (minimalQMS SOP-006 section 5). Once a plate is
+  done, list it under `made_in_house`: the parts, the 3MF, the printer's `EQ-nnn` and the process
+  (printer model, filament, profile, nozzle) it was qualified for.
+- **Qualification evidence:** a first article cites the 3MF (it holds the settings) and the build
+  checks the parts passed (traveller steps), not the print log alone.
+- A failed plate is a nonconformance of the process: raise an NC (minimalQMS SOP-008) with the
+  cause and the fix, and keep the plate.
 - After a fix to a printed part (a new export in A02), slice again; the old 3MF stays with the
   build that used it.
