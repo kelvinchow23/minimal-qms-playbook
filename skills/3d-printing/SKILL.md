@@ -13,10 +13,22 @@ are STLs with a print note ("PETG, any colour, standard print profile"); they sa
 not how one printer made it. The sliced 3MF is the record of how a build's parts were printed,
 so a print can be repeated exactly.
 
-## Equipment
+## Equipment and qualification
 A printer makes parts; it does not measure them, so it needs no calibration (ISO 9001 §7.1.5
-covers measuring equipment). The printed parts are checked by the build's own checks. Record
-which printer and filament made each part, so a bad batch can be traced.
+covers measuring equipment). Each printer is in the lab repository's `equipment.csv` (`EQ-nnn`,
+model, serial); log nozzle swaps and repairs there. The printed parts are checked by the build's
+own checks, and the print log records which printer and filament made each part.
+
+The process is qualified once per **printer model + material + profile** (minimalQMS SOP-006
+section 8), not per printer, in the lab repository's `qualifications.csv`:
+- **3DBenchy** (bundled with Bambu Studio, `resources/model/3DBenchy.stl`; about 1 h in PETG on a
+  P1S): pass if length, width and height are within ±0.3 mm of 60.0 × 31.0 × 48.0 mm, overhangs
+  and bridges (hull, cabin roof) are clean, the chimney hole is open, and there is little stringing.
+  Slice it with `slice_bambu.py` like any part; keep a photo as evidence. Use it before a new
+  model or material (e.g. TPU or ASA) is used for a real part.
+- **or the first article** of a real part on that combination passing its build checks (fit of
+  inserts, snaps, mating parts).
+- Requalify when the model, material, profile or nozzle size changes.
 
 ## Slicing for a build
 1. Use the released STLs from `02_design/build_document/make_files/` (the files in A02), never a
