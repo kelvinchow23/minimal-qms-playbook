@@ -59,6 +59,11 @@ section 8), not per printer, in the lab repository's `qualifications.csv`:
    human picks the printer and the AMS slot and presses Print there; the agent never prints.
 4. Update the print log once it starts, and again when it finishes or fails. A failed plate stays
    in the build folder with the cause in the log, so the failure can be explained later.
+   Organization add-on: right after sending, run `print_log.py watch <product repo>` in the
+   background. It reads the printer every few minutes and exits when the plate ends; the agent is
+   then woken, checks the log (real start and finish times come from the printer's task history),
+   updates the build record and tells the human what is next (e.g. the build checks on the parts).
+   It needs the agent's session to stay open; the printer's own app still notifies the human.
 
 ## Recording
 - File the 3MFs in the build's folder: `builds/B00n/B00n_print_<printer>.3mf` (Git LFS). Every plate
@@ -70,7 +75,8 @@ section 8), not per printer, in the lab repository's `qualifications.csv`:
   never its serial), the filament from the active AMS slot, and the times. Another plate that only
   repeats parts already printed becomes "not used". The log shows what still needs printing.
 - Organization add-on: `print_log.py update` reads the printers (read-only) and updates every
-  build's log; `print_log.py todo` lists what is not printed yet.
+  build's log, with the real start and finish times whenever it runs; `print_log.py watch` waits
+  for the plates printing now to end; `print_log.py todo` lists what is not printed yet.
 - **Build record:** when the first plate is sliced, the build has started: open
   `builds/B00n/build.yaml` if it does not exist (minimalQMS SOP-006 section 5). Once a plate is
   done, list it under `made_in_house`: the parts, the 3MF, the printer's `EQ-nnn` and the process
