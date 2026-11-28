@@ -58,6 +58,35 @@ def flat(kind, name):
     return base
 
 
+def machine_templates(machine):
+    """The printer's own G-code (start, end, layer change, filament change, timelapse, ...).
+
+    Bambu keeps it in separate files, '<machine> template <key>.json', that the GUI merges in.
+    Without them the CLI falls back to a generic start G-code that heats the nozzle to 205 C and
+    starts printing (a PETG first layer then does not extrude)."""
+    out = {}
+    folder = os.path.join(PROFILES, "machine")
+    for fn in sorted(os.listdir(folder)):
+        if fn.startswith(machine + " template ") and fn.endswith(".json"):
+            t = json.load(open(os.path.join(folder, fn), encoding="utf-8"))
+            out.update({k: v for k, v in t.items() if k.endswith("_gcode")})
+    if "machine_start_gcode" not in out:
+        sys.exit(f"No start G-code template found for '{machine}': refusing to slice with a generic one.")
+    return out
+
+
+def check_start(gcode, first_layer_temp):
+    """Stop if the plate would start printing before the nozzle reaches the first-layer temperature."""
+    lines = gcode.splitlines()
+    first = next((i for i, l in enumerate(lines) if "; layer num/total_layer_count: 1" in l
+                  or l.startswith("; CHANGE_LAYER")), len(lines))
+    sets = [l for l in lines[:first] if l.startswith(("M104 ", "M109 "))]
+    temps = [int(float(m)) for l in sets for m in re.findall(r"S([\d.]+)", l.split(";")[0])]
+    if not temps or temps[-1] < int(first_layer_temp) - 5:
+        sys.exit(f"Start G-code sets the nozzle to {temps[-1] if temps else 'no'} C before layer 1, not "
+                 f"{first_layer_temp} C: not writing the plate.")
+
+
 def read_stl(path):
     b = open(path, "rb").read()
     if b[:5] == b"solid" and b"facet" in b[:400]:
@@ -96,6 +125,8 @@ def main():
         files = {}
         for kind, name in presets.items():
             d = flat(kind, name)
+            if kind == "machine":
+                d.update(machine_templates(name))
             d["from"], d["name"] = "system", name
             if kind == "process":
                 d["curr_bed_type"] = PLATE
@@ -132,8 +163,13 @@ def main():
         res = json.load(open(os.path.join(work, "result.json"), encoding="utf-8"))
         if res.get("return_code") != 0:
             sys.exit(f"Bambu Studio: {res.get('error_string')} (code {res.get('return_code')})")
+        sliced = os.path.join(work, out_name)
+        fil = json.load(open(files["filament"], encoding="utf-8"))
+        first_temp = (fil.get("nozzle_temperature_initial_layer") or ["0"])[0]
+        with zipfile.ZipFile(sliced) as zz:
+            check_start(zz.read("Metadata/plate_1.gcode").decode(errors="replace"), first_temp)
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-        shutil.copyfile(os.path.join(work, out_name), args.out)
+        shutil.copyfile(sliced, args.out)
 
         z = zipfile.ZipFile(args.out)
         info = z.read("Metadata/slice_info.config").decode()
