@@ -2,7 +2,7 @@
 name: fusion-cad
 description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to minimalQMS part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, or when a Fusion part or assembly is being released.
 metadata:
-  rev: D
+  rev: E
   status: draft
 ---
 
@@ -81,6 +81,10 @@ Fusion's own lifecycle or release features as the record; they would duplicate g
 11. Save with a version description that says what changed.
 
 ## Printed parts
+
+Read the [design-for-x](../design-for-x/SKILL.md) skill before modelling a printed part or an
+assembly: assembly path, service access, print orientation, snaps, insert bosses and tool
+access are there, for any CAD tool. The rules below are the Fusion side.
 
 1. Two printed parts that mate have a clearance offset, driven by a user parameter.
 2. Fasten printed parts with machine screws into heat-set inserts. No self-tapping screw holes.
