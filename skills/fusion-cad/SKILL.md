@@ -82,9 +82,10 @@ Fusion's own lifecycle or release features as the record; they would duplicate g
 
 ## Printed parts
 
-Read the [design-for-x](../design-for-x/SKILL.md) skill before modelling a printed part or an
-assembly: assembly path, service access, print orientation, snaps, insert bosses and tool
-access are there, for any CAD tool. The rules below are the Fusion side.
+Read the [design-for-x](../design-for-x/SKILL.md) skill before modelling any custom part or an
+assembly: choosing how a part is made (3D printing by default, machining and other processes),
+assembly path, service access, print orientation, snaps, insert bosses and tool access are
+there, for any CAD tool. The rules below are the Fusion side for printed parts.
 
 1. Two printed parts that mate have a clearance offset, driven by a user parameter.
 2. Fasten printed parts with machine screws into heat-set inserts. No self-tapping screw holes.

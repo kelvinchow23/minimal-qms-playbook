@@ -1,58 +1,47 @@
 ---
 name: design-for-x
-description: Design rules that make a part easy to assemble, service and 3D print (DFA, DFS, DFM for filament printing), whatever CAD tool is used. Use while modelling a printed part or an assembly, before its buildability check and design review, and when a build finds a part that was hard to make, fit or reach.
+description: Design rules that make a part easy to make, assemble and service (DFM, DFA, DFS), whatever CAD tool is used. 3D printing is the default way to make a custom part, with rules for machining and a path for other processes. Use while modelling any custom part or an assembly, before its buildability check and design review, and when a build finds a part that was hard to make, fit or reach.
 metadata:
-  rev: A
+  rev: B
   status: draft
 ---
 
-# Design for assembly, service and printing
+# Design for manufacture, assembly and service
 
 Rules to apply **while modelling**, in any CAD tool, during the design stage (minimalQMS SOP-004
 section 3; reviewed at G2 under SOP-003). The tool-specific how-to stays in the CAD skills
 (fusion-cad, onshape-cad). The check that these rules were met is the buildability check
 in the assembly-instructions skill, run before the design review; a problem found there costs a
-redesign, and one found on the bench costs a reprint, so design for them from the first sketch.
+redesign, and one found on the bench costs a remake, so design for them from the first sketch.
 
 Where a rule carries a number, the source is listed at the end. A number is a starting point:
-the printer, material and tool in hand decide, and a test piece settles it (see Test pieces).
+the machine, material and tool in hand decide, and a test piece settles it (see Test pieces).
 
-## Design for assembly
+## Design for manufacture
 
-1. **Every part goes in along an unobstructed straight path.** The path can be from any side,
-   and the assembly may be flipped to get it. Each flip is a step in the instruction and needs
-   a face the assembly rests on stably; fewer flips is better.
-2. **Fewer parts.** A part stays separate only if it must move relative to its neighbours, must
-   be a different material, or must come off for assembly or service. Otherwise merge it.
-3. **Fewer fastener kinds.** One screw size, head and length per assembly wherever reasonable,
-   so one driver builds the unit.
-4. **Parts locate themselves before they are fastened.** A pocket, rib or lug holds the part in
-   place while the screw goes in. Hands hold the tool, not the part.
-5. **A part cannot go in wrong.** Make it symmetric so either way works, or clearly asymmetric
-   (a key, an offset hole) so only one way fits.
-6. **The fastening point is visible and reachable with the real tool** (see Tool access).
+Choose how each part is made before modelling it. The process decides which shapes are cheap
+and which are impossible.
 
-## Design for service
-
-Decide at the start which parts will be touched after the unit is built: anything that wears,
-fails, is swapped, updated or recalibrated (a memory card, a cable, a sensor board, a fuse, a
-filter, a battery). List them in the design notes, then:
-
-1. **A service part comes out without removing another part,** or with the fewest. If the lid
-   must come off, nothing else should.
-2. **It comes out with the tool that built the unit,** and room for that tool, fingers or
-   tweezers is modelled, not hoped for.
-3. **Connect, do not solder or glue,** anything that may be replaced.
-4. **Fastenings survive being undone.** Machine screws into inserts, snaps that flex only while
-   being fitted. Nothing is glued shut.
-5. **It goes back only one way,** and the unit shows that it is right: a status light visible
-   and ports reachable with the lid on.
-6. **Labels stay readable in service:** the serial number and any warning are on a face that is
-   visible once the unit is mounted.
+1. **3D printing is the default** for a custom part. Choose another process when the part needs
+   what printing cannot give: strength or stiffness, heat, a precise fit or a flat face, a
+   material that is not printed, or a quantity where printing is too slow. Write the process and
+   the reason in the design notes.
+2. **Design to the machine that will make it.** In the lab, that is the machine in the lab
+   repository's `equipment.csv` and its tools. At an outside shop, it is their design guide,
+   read before modelling.
+3. **Use standard sizes:** stock thicknesses and bar sizes, standard drills and threads,
+   fasteners already in the OTS library. A custom size is a decision, written down.
+4. **Tolerance only what the function needs.** Leave everything else to the process's normal
+   accuracy. A dimension that matters goes on a drawing (a PDF in the make files) with its
+   tolerance.
+5. **Fewest setups and operations.** Features are reachable from as few sides as possible, and
+   features that must line up are made in the same setup or the same print.
+6. **Give the part something to hold and measure from:** flat, parallel faces and a clear datum.
+7. **Prove a risky feature on a test piece first** (see Test pieces).
 
 ## Design for 3D printing
 
-For filament (FDM) printers only. Resin printing behaves differently, and guides written for
+The default process. For filament (FDM) printers only. Resin printing behaves differently, and guides written for
 it do not apply.
 
 1. **Choose the print orientation first, then model for it.** One flat face on the bed and no
@@ -96,6 +85,68 @@ The hole sizes are in the CAD skill's insert table. On top of those:
 4. Installation settings (iron 10 to 20 °C above the print temperature, press most of the way,
    then finish flush with a flat tool) belong in the assembly instruction.
 
+## Design for machining
+
+For milling and drilling on a 3-axis machine (a router or a mill).
+
+1. **The cutter comes from above.** Every feature is reached from the top of a setup. Line
+   features up with the part's six main directions, and keep to three or four setups at most.
+   Features that must be accurate to each other are cut in the same setup.
+2. **Inside corners have a radius:** at least one third of the pocket's depth, and a little
+   larger than the cutter's radius so the cutter can sweep through. Where a square part must
+   seat in the corner, add a relief cut (a dog-bone) instead of a smaller radius.
+3. **Pockets are no deeper than 4 times their width.** Deeper needs long cutters, which chatter.
+   Floor edges are square, or 0.5 or 1 mm radius.
+4. **Walls:** at least 0.8 mm in metal and 1.5 mm in plastic.
+5. **Holes** are standard drill sizes, up to 4 times the diameter deep (10 times is the usual
+   limit). A drilled blind hole ends in a cone; allow for it.
+6. **Threads** are 1.5 to 3 times the diameter long. A blind tapped hole has 1.5 diameters
+   unthreaded at the bottom.
+7. **Nothing smaller than 2.5 mm** (holes, slots, cutters) unless it cannot be avoided.
+8. **Use the largest cutter and the shortest reach** the shape allows.
+9. **Normal accuracy is about ±0.1 mm.** Anything tighter needs a drawing.
+10. **Text is engraved, not raised,** in a plain sans-serif font.
+
+## Other processes
+
+Laser cutting, sheet metal, turning, moulding or casting, and any custom part bought from a
+supplier: get the process's or the supplier's design guide before modelling, and design to it.
+When a process is used for the first time, add its section here with its source, as printing
+and machining have.
+
+## Design for assembly
+
+1. **Every part goes in along an unobstructed straight path.** The path can be from any side,
+   and the assembly may be flipped to get it. Each flip is a step in the instruction and needs
+   a face the assembly rests on stably; fewer flips is better.
+2. **Fewer parts.** A part stays separate only if it must move relative to its neighbours, must
+   be a different material, or must come off for assembly or service. Otherwise merge it.
+3. **Fewer fastener kinds.** One screw size, head and length per assembly wherever reasonable,
+   so one driver builds the unit.
+4. **Parts locate themselves before they are fastened.** A pocket, rib or lug holds the part in
+   place while the screw goes in. Hands hold the tool, not the part.
+5. **A part cannot go in wrong.** Make it symmetric so either way works, or clearly asymmetric
+   (a key, an offset hole) so only one way fits.
+6. **The fastening point is visible and reachable with the real tool** (see Tool access).
+
+## Design for service
+
+Decide at the start which parts will be touched after the unit is built: anything that wears,
+fails, is swapped, updated or recalibrated (a memory card, a cable, a sensor board, a fuse, a
+filter, a battery). List them in the design notes, then:
+
+1. **A service part comes out without removing another part,** or with the fewest. If the lid
+   must come off, nothing else should.
+2. **It comes out with the tool that built the unit,** and room for that tool, fingers or
+   tweezers is modelled, not hoped for.
+3. **Connect, do not solder or glue,** anything that may be replaced.
+4. **Fastenings survive being undone.** Machine screws into inserts, snaps that flex only while
+   being fitted. Nothing is glued shut.
+5. **It goes back only one way,** and the unit shows that it is right: a status light visible
+   and ports reachable with the lid on.
+6. **Labels stay readable in service:** the serial number and any warning are on a face that is
+   visible once the unit is mounted.
+
 ## Tool access
 
 1. **Use the real tool's size.** Measure the tools that build the unit (driver shaft and
@@ -111,15 +162,16 @@ The hole sizes are in the CAD skill's insert table. On top of those:
 
 ## Test pieces
 
-Before the full plate, print a small piece of any feature that has not been proven on this
-printer and material: an insert boss with its nearest wall, a snap and its catch, a mating
+Before the full plate or the real stock, make a small piece of any feature that has not been
+proven on this machine and material: an insert boss with its nearest wall, a snap and its catch, a mating
 clearance, a hole that must fit a pin. Cut it from the real model so the geometry is the real
 one. It takes minutes and grams, and it is tried with the real tool and the real mating part.
 Record what it showed in the design notes; a change it prompts is a normal design change.
 
 ## At the design review
 
-The review package shows, in one short table: each part's insertion path and any flip; each
+The review package shows, in one short table: each custom part's process and, where it is not
+3D printing, why; each part's insertion path and any flip; each
 fastener's tool and whether the tool's size was measured or assumed; the service parts and how
 each comes out; each printed part's orientation and any support; the test pieces printed and
 what they showed.
@@ -137,6 +189,10 @@ practice.
   no snap arms built along Z, root fillet of half the base thickness, taper, 5 mm width, 0.5 mm
   clearance, lugs, flex only during assembly.
   https://www.hubs.com/knowledge-base/how-design-snap-fit-joints-3d-printing/
+- Protolabs Network (Hubs), "How to design parts for CNC machining" (read 2026-11-29): corner
+  radius of a third of the depth, pocket depth of 4 widths, wall thicknesses, hole and thread
+  depths, 2.5 mm smallest feature, setups, ±0.1 mm typical accuracy, engraved text.
+  https://www.hubs.com/knowledge-base/how-design-parts-cnc-machining/
 - CNC Kitchen, "Tips & Tricks for Heat-Set Inserts used in 3D printing": straight holes, no
   chamfer, blind hole about 1 mm deeper, iron 10 to 20 °C above print temperature, finish flush,
   test prints for hole size.
@@ -147,7 +203,7 @@ practice.
 - Boothroyd, Dewhurst and Knight, *Product Design for Manufacture and Assembly*: the three tests
   for a separate part, fewer parts and fasteners, parts that locate themselves and cannot be
   fitted wrong. Standard text, cited from memory; not re-read for this revision.
-- The 2 mm heat margin and the service rules are house practice, from the LSN pilot (finding
+- The general manufacture rules, the 2 mm heat margin and the service rules are house practice, from the LSN pilot (finding
   B001-C2: insert bosses 3.8 mm from full-height walls at the bottom of an 18 mm pocket).
 
 ## Organization add-on
