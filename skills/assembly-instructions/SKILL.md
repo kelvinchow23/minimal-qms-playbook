@@ -2,7 +2,7 @@
 name: assembly-instructions
 description: Write or update the assembly instruction for an in-house assembly (minimalQMS SOP-006-A04) as a picture-led guide in the style of flat-pack furniture instructions, with short callout IDs from the BOM, CAD renders for every step, and a buildability check against the CAD model. Use when an assembly needs an instruction before its first build, or when its design changes.
 metadata:
-  rev: C
+  rev: D
   status: draft
 ---
 
@@ -146,16 +146,22 @@ page and its PDF from it, so a change is made once.
 
 ## Checking it in the CAD model
 
-An agent runs these checks against the CAD model before the instruction goes to review,
+The design-for-x skill holds the rules to design by (assembly path, service, tool access);
+these checks confirm they were met. An agent runs them against the CAD model before the
+instruction goes to review,
 replaying the build step by step (show only the parts fitted so far), and reports every
 failure:
 
 1. **Order.** Each part is joined only to parts fitted in earlier steps.
 2. **Insertion path.** Sweep each part from outside the assembly along its insertion direction.
    It must not hit anything already fitted.
-3. **Tool access.** At every screw and insert, place a temporary tool envelope along its axis
-   (screwdriver: shaft Ø4 × 100 mm, handle Ø25; insert tip: Ø6 × 80 mm). It must not hit
-   anything already fitted.
+3. **Tool access.** At every screw and insert, place a temporary tool envelope along its axis,
+   at the depth where the fastener is fully home. It must not hit anything already fitted, and
+   a heated part of a tool must stay at least 2 mm from plastic. Use the real tool's measured
+   size, kept with the tool in the lab repository's `equipment.csv` (design-for-x skill, Tool
+   access). Where a tool is not measured, use these defaults and report the result as
+   unconfirmed: screwdriver shaft Ø4 × 100 mm, handle Ø25; insert iron: tip Ø6 reaching 19 mm
+   beyond the heater, heater Ø12 above it.
 4. **Connectors and openings.** Place a mating-plug envelope in front of every connector, and
    the card or plug path through every opening. It must not hit the housing or other parts.
 5. **Cables.** Sketch each cable's route from connector to connector, through its notches and
