@@ -19,12 +19,15 @@ covers measuring equipment). Each printer is in the lab repository's `equipment.
 model, serial); log nozzle swaps and repairs there. The printed parts are checked by the build's
 own checks, and the print log records which printer and filament made each part.
 
-The process is qualified once per **printer model + material + profile** (minimalQMS SOP-006
-section 8), not per printer and not per product, in the lab repository's `qualifications.csv`.
+The process is qualified once per **printer model + material family + profile** (minimalQMS
+SOP-006 section 8), not per printer and not per product, in the lab repository's
+`qualifications.csv`. A material family is PLA, PETG, TPU, ASA/ABS and so on: another brand,
+colour or variant of the same family needs no new test.
 The test is the same for every printer: two models bundled with Bambu Studio
 (`resources/model/`), printed on one plate (about 1.1 h and 22 g in PETG on a P1S).
 - Slice `Bambu_Cube.stl` and `3DBenchy.stl` together with `slice_bambu.py` like any part, into
-  the lab repository: `qualifications/qualification_<model>_<material>.3mf`.
+  the lab repository: `qualifications/qualification_<model>_<filament>.3mf`. The register row
+  names the family; its evidence names the exact filament printed.
 - **Cube, with calipers** (cite their `EQ-nnn`): pass if X, Y and Z are each within ±0.2 mm of
   30.0 mm, measured across the flat faces at mid-height.
 - **Benchy, by eye:** pass if the bow overhang and the cabin roof and doorway bridges are clean,
@@ -32,8 +35,8 @@ The test is the same for every printer: two models bundled with Bambu Studio
 - Keep a photo of both beside the 3MF.
 - A product's own parts do not qualify a printer. Their build checks (fit of inserts, snaps,
   mating parts) show the parts are right.
-- Qualify before a model or material (e.g. TPU or ASA) is first used for a real part, and
-  requalify when the model, material, profile or nozzle size changes.
+- Qualify before a model or material family (e.g. TPU or ASA) is first used for a real part,
+  and requalify when the model, material family, profile or nozzle size changes.
 
 ## Slicing for a build
 1. Use the released STLs from `02_design/build_document/make_files/` (the files in A02), never a
@@ -84,7 +87,7 @@ The test is the same for every printer: two models bundled with Bambu Studio
 - **Build record:** when the first plate is sliced, the build has started: open
   `builds/B00n/build.yaml` if it does not exist (minimalQMS SOP-006 section 5). Once a plate is
   done, list it under `made_in_house`: the parts, the 3MF, the printer's `EQ-nnn` and the process
-  (printer model, filament, profile, nozzle) it was qualified for.
+  (printer model, filament, profile, nozzle) used; its material family is the one qualified.
 - **Qualification evidence** is the test plate's 3MF (it holds the settings), the cube's measured
   sizes and a photo, kept in the lab repository, not in a product's build folder.
 - A failed plate is a nonconformance of the process: raise an NC (minimalQMS SOP-008) with the
