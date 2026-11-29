@@ -2,7 +2,7 @@
 name: 3d-printing
 description: Prepare and record the 3D prints for a build (minimalQMS SOP-006): slice the released STL files into a ready-to-print Bambu Studio 3MF with slice_bambu.py, file it with the build, and record which printer, filament and file made the parts. Use when a build needs printed parts, or someone asks for a slicer file or plate.
 metadata:
-  rev: A
+  rev: B
   status: draft
 ---
 
@@ -12,6 +12,11 @@ Carries out the printed-part side of a build (SOP-006). The released make files 
 are STLs with a print note ("PETG, any colour, standard print profile"); they say what to make,
 not how one printer made it. The sliced 3MF is the record of how a build's parts were printed,
 so a print can be repeated exactly.
+
+How a part is designed so that it prints well (orientation, overhangs, bridges, snaps, insert
+bosses, test pieces) is in the [design-for-x](../design-for-x/SKILL.md) skill. A plate that
+needs supports, or a feature that fails on the printer, is a finding against the design, not
+something to fix in the slicer.
 
 ## Equipment and qualification
 A printer makes parts; it does not measure them, so it needs no calibration (ISO 9001 §7.1.5
