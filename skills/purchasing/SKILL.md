@@ -2,7 +2,7 @@
 name: purchasing
 description: Order the parts for a build and record the order in the product repo (minimalQMS SOP-005), using the OTS library's requisition.py and record_order.py. Use when someone asks for order files for N units, says an order was placed, or records parts received.
 metadata:
-  rev: B
+  rev: C
   status: draft
 ---
 
@@ -29,7 +29,9 @@ The BOM (A01) is per unit. What to order is decided now, by the human, for one b
    an earlier build), and whether anything else should go on the same supplier reqs (other
    projects, side projects, stock). For an exact part (A01 Purchasing "exact part"), check that the stock is
    that exact part; for "any matching part", that it matches the description.
-2. Write the stock to `builds/B00n/stock.csv` (`pn,qty_on_hand`, in pieces) and run the tool
+2. Write the stock to `builds/B00n/stock.csv` (`pn,qty_on_hand,source`, in pieces; `source` is
+   where the stock came from: a purchase line, a supplier and rough date, the original unit of an
+   adopted design, or `unknown`; minimalQMS SOP-005 section 5a) and run the tool
    with it, writing everything for the order into the build's folder:
 
    ```
