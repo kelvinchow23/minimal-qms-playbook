@@ -102,7 +102,7 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
 
 ## Off-the-shelf parts
 
-1. Look up the OTS library (`minimal-qms-ots-library`) first, and prefer a part that is already
+1. Look up the OTS library (`minimal-qms-locker-room`) first, and prefer a part that is already
    in it. Treat every part in the library as available. This skill does not list parts.
 2. Use the supplier's real STEP model wherever one exists (e.g. McMaster-Carr). For
    McMaster-Carr, download the non-threaded version.

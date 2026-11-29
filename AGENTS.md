@@ -18,7 +18,7 @@ names may differ from the GitHub names (e.g. `minimal-qms-rulebook` may be clone
 | Repo | What to read there |
 |---|---|
 | `minimal-qms-rulebook` | `docs/INTERFACES.md`: the authority on shared names, IDs, columns and the product repo layout. `sops/`: the procedures these skills carry out. |
-| `minimal-qms-ots-library` | OTS parts, project codes, part number allocation and purchasing tools. |
+| `minimal-qms-locker-room` | OTS parts, project codes, part number allocation and purchasing tools. |
 | `minimal-qms-playbook` (this repo) | Public, generic work instructions. |
 | `minimal-qms-playbook-private` | Private organization add-ons, one `<name>-private-addon.md` per skill. Not every user has it. |
 
