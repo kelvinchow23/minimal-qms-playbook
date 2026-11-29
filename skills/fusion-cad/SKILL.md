@@ -1,8 +1,8 @@
 ---
 name: fusion-cad
-description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to minimalQMS part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, or when a Fusion part or assembly is being released.
+description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to minimalQMS part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, when an existing Fusion project is being adopted and cleaned up, or when a Fusion part or assembly is being released.
 metadata:
-  rev: E
+  rev: F
   status: draft
 ---
 
@@ -170,6 +170,35 @@ Hard rules. Nothing in a saved assembly may be draggable.
    `GHOST: not modelled; present so the CAD BOM is complete.` Insert it into the `BOM only`
    group once per unit used, grounded, with no joints. Model the part instead when its shape
    matters to the design (e.g. a cable that needs routing space); the human decides.
+
+## Adopting an existing Fusion project
+
+For a design that already exists and is being brought under minimalQMS so it can be rebuilt
+(SOP-004 section 7a). The aim is a model the unit can be rebuilt from, not a better design.
+
+1. **Freeze what was found.** Before any edit, save a version of every design with the
+   description `as found`, and export the top assembly as STEP into the product repo's
+   `02_design/as_found/`, with photos of the built unit. Never edit or delete those versions.
+2. **Inventory the model against the unit.** List every component and body in the CAD
+   ([fusion_bom.py](fusion_bom.py)) and every part on the built unit in the as-found inventory
+   (`02_design/as_found/inventory.csv`). Each line is modelled, missing from the CAD, or wrong
+   in the CAD. The human takes the unit apart where the photos do not show enough.
+3. **Fill the gaps, off-the-shelf parts first.** Identify each missing or stand-in part from its
+   label, markings or order history, then bring in the supplier's model (Off-the-shelf parts).
+   A part that cannot be identified stays "not identified" in the inventory; never guess it.
+4. **Custom parts missing from the CAD** are modelled from measurements of the real part that
+   the human takes. Record where the measurements came from in the design's description.
+5. **A part with no usable timeline** (an imported STEP or mesh) may be released as it is for
+   revision A, flagged in the inventory. Remodel it as an editable timeline when it first has
+   to change.
+6. **Then bring the structure to this skill's standard,** one step at a time, saving after
+   each: every custom part in its own design, named by its PN with the Part Number property
+   set; off-the-shelf parts in `OTS parts`; one grounded component and joints everywhere else;
+   the browser tree grouped by kind; ghost designs for what is on the BOM but not modelled.
+7. **Do not improve the design** while doing this. Make a change only where the unit cannot be
+   rebuilt without it, and note everything else for a later iteration.
+8. **Check:** the BOM read from the CAD has every inventory line that ends as a BOM line, and
+   nothing in the CAD is missing from the inventory.
 
 ## Appearance and saving
 
