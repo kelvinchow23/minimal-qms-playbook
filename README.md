@@ -1,6 +1,6 @@
 # minimal-qms-playbook
 
-Work instructions for [minimalQMS](https://github.com/kelvinchow23/minimal-qms): how to do
+Work instructions for [minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook): how to do
 the work the SOPs require in a specific tool. The SOPs say *what* must happen ("the MCAD
 tool exports the BOM at release"). The playbook says *how* to do it in Fusion, Onshape or KiCad.
 
@@ -46,7 +46,7 @@ fix to the public skill reaches every organization.
 
 Skills are revised through a PR, like the SOPs (see [AGENTS.md](AGENTS.md)). A skill must
 not contradict an SOP. If the work requires a different rule, change the SOP in
-`minimal-qms` first.
+`minimal-qms-rulebook` first.
 
 ## Licence
 

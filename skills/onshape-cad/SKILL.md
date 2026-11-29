@@ -39,7 +39,7 @@ as the record; it would duplicate `parts.csv`.
 
 ## Releasing a part or assembly
 
-Names below are the minimalQMS defaults (`minimal-qms` `docs/INTERFACES.md`, "Release file
+Names below are the minimalQMS defaults (`minimal-qms-rulebook` `docs/INTERFACES.md`, "Release file
 names"); if the team has changed them there, use those instead.
 
 1. Confirm the change is approved (SOP-003 review or SOP-001 ECO). Releasing is not approval.
