@@ -21,13 +21,15 @@ own checks, and the print log records which printer and filament made each part.
 
 The process is qualified once per **printer model + material + profile** (minimalQMS SOP-006
 section 8), not per printer and not per product, in the lab repository's `qualifications.csv`.
-The test is the same for every printer:
-- Print a **3DBenchy** (bundled with Bambu Studio, `resources/model/3DBenchy.stl`; about 1 h in
-  PETG on a P1S). Slice it with `slice_bambu.py` like any part, into the lab repository:
-  `qualifications/benchy_<model>_<material>.3mf`.
-- **Pass** if length, width and height are within ±0.3 mm of 60.0 × 31.0 × 48.0 mm (calipers,
-  cite their `EQ-nnn`), overhangs and bridges (hull, cabin roof) are clean, the chimney hole is
-  open, and there is little stringing. Keep a photo beside the 3MF.
+The test is the same for every printer: two models bundled with Bambu Studio
+(`resources/model/`), printed on one plate (about 1.1 h and 22 g in PETG on a P1S).
+- Slice `Bambu_Cube.stl` and `3DBenchy.stl` together with `slice_bambu.py` like any part, into
+  the lab repository: `qualifications/qualification_<model>_<material>.3mf`.
+- **Cube, with calipers** (cite their `EQ-nnn`): pass if X, Y and Z are each within ±0.2 mm of
+  30.0 mm, measured across the flat faces at mid-height.
+- **Benchy, by eye:** pass if the bow overhang and the cabin roof and doorway bridges are clean,
+  the chimney hole is open, there is little stringing and no layer shift.
+- Keep a photo of both beside the 3MF.
 - A product's own parts do not qualify a printer. Their build checks (fit of inserts, snaps,
   mating parts) show the parts are right.
 - Qualify before a model or material (e.g. TPU or ASA) is first used for a real part, and
@@ -84,8 +86,8 @@ The test is the same for every printer:
   `builds/B00n/build.yaml` if it does not exist (minimalQMS SOP-006 section 5). Once a plate is
   done, list it under `made_in_house`: the parts, the 3MF, the printer's `EQ-nnn` and the process
   (printer model, filament, profile, nozzle) it was qualified for.
-- **Qualification evidence** is the Benchy's 3MF (it holds the settings), its measured sizes and a
-  photo, kept in the lab repository, not in a product's build folder.
+- **Qualification evidence** is the test plate's 3MF (it holds the settings), the cube's measured
+  sizes and a photo, kept in the lab repository, not in a product's build folder.
 - A failed plate is a nonconformance of the process: raise an NC (minimalQMS SOP-008) with the
   cause and the fix, and keep the plate.
 - After a fix to a printed part (a new export in A02), slice again; the old 3MF stays with the
