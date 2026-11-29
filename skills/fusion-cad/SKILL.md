@@ -194,7 +194,7 @@ Hard rules. Nothing in a saved assembly may be draggable.
 A design is approved for build at G2 and released at G3, once units built from it pass
 their tests (SOP-002 section 5); after that, a change goes through an ECR and a new revision.
 The make files are exported **before** the G2 review, so the approver sees the actual
-outputs; approval then freezes those versions for the first builds. Names below are the minimalQMS defaults (`minimal-qms`
+outputs; approval then freezes those versions for the first builds. Names below are the minimalQMS defaults (`minimal-qms-rulebook`
 `docs/INTERFACES.md`, "Release file names"); if the team has changed them there, use those.
 
 Before the review:
