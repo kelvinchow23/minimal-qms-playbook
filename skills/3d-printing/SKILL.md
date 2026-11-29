@@ -2,7 +2,7 @@
 name: 3d-printing
 description: Prepare and record the 3D prints for a build (minimalQMS SOP-006): slice the released STL files into a ready-to-print Bambu Studio 3MF with slice_bambu.py, file it with the build, and record which printer, filament and file made the parts. Use when a build needs printed parts, or someone asks for a slicer file or plate.
 metadata:
-  rev: A
+  rev: B
   status: draft
 ---
 
@@ -13,22 +13,35 @@ are STLs with a print note ("PETG, any colour, standard print profile"); they sa
 not how one printer made it. The sliced 3MF is the record of how a build's parts were printed,
 so a print can be repeated exactly.
 
+How a part is designed so that it prints well (orientation, overhangs, bridges, snaps, insert
+bosses, test pieces) is in the [design-for-x](../design-for-x/SKILL.md) skill. A plate that
+needs supports, or a feature that fails on the printer, is a finding against the design, not
+something to fix in the slicer.
+
 ## Equipment and qualification
 A printer makes parts; it does not measure them, so it needs no calibration (ISO 9001 §7.1.5
 covers measuring equipment). Each printer is in the lab repository's `equipment.csv` (`EQ-nnn`,
 model, serial); log nozzle swaps and repairs there. The printed parts are checked by the build's
 own checks, and the print log records which printer and filament made each part.
 
-The process is qualified once per **printer model + material + profile** (minimalQMS SOP-006
-section 8), not per printer, in the lab repository's `qualifications.csv`:
-- **3DBenchy** (bundled with Bambu Studio, `resources/model/3DBenchy.stl`; about 1 h in PETG on a
-  P1S): pass if length, width and height are within ±0.3 mm of 60.0 × 31.0 × 48.0 mm, overhangs
-  and bridges (hull, cabin roof) are clean, the chimney hole is open, and there is little stringing.
-  Slice it with `slice_bambu.py` like any part; keep a photo as evidence. Use it before a new
-  model or material (e.g. TPU or ASA) is used for a real part.
-- **or the first article** of a real part on that combination passing its build checks (fit of
-  inserts, snaps, mating parts).
-- Requalify when the model, material, profile or nozzle size changes.
+The process is qualified once per **printer model + material family + profile** (minimalQMS
+SOP-006 section 8), not per printer and not per product, in the lab repository's
+`qualifications.csv`. A material family is PLA, PETG, TPU, ASA/ABS and so on: another brand,
+colour or variant of the same family needs no new test.
+The test is the same for every printer: two models bundled with Bambu Studio
+(`resources/model/`), printed on one plate (about 1.1 h and 22 g in PETG on a P1S).
+- Slice `Bambu_Cube.stl` and `3DBenchy.stl` together with `slice_bambu.py` like any part, into
+  the lab repository: `qualifications/qualification_<model>_<filament>.3mf`. The register row
+  names the family; its evidence names the exact filament printed.
+- **Cube, with calipers** (cite their `EQ-nnn`): pass if X, Y and Z are each within ±0.2 mm of
+  30.0 mm, measured across the flat faces at mid-height.
+- **Benchy, by eye:** pass if the bow overhang and the cabin roof and doorway bridges are clean,
+  the chimney hole is open, there is little stringing and no layer shift.
+- Keep a photo of both beside the 3MF.
+- A product's own parts do not qualify a printer. Their build checks (fit of inserts, snaps,
+  mating parts) show the parts are right.
+- Qualify before a model or material family (e.g. TPU or ASA) is first used for a real part,
+  and requalify when the model, material family, profile or nozzle size changes.
 
 ## Slicing for a build
 1. Use the released STLs from `02_design/build_document/make_files/` (the files in A02), never a
@@ -57,8 +70,12 @@ section 8), not per printer, in the lab repository's `qualifications.csv`:
 2. Show the human the plate preview, print time and filament use; send only on their OK.
 3. Open the plate in Bambu Connect (organization add-on: `bambu_connect_send.py <plate.3mf>`). The
    human picks the printer and the AMS slot and presses Print there; the agent never prints.
-4. Update the print log once it starts, and again when it finishes or fails. A failed plate stays
-   in the build folder with the cause in the log, so the failure can be explained later.
+4. Do not wait on a print or watch it in the background: prints can run for many hours. The
+   printer's own app notifies the human, who tells the agent when it has finished or failed. The
+   agent then updates the print log (the real start and finish times come from the printer's task
+   history, whenever it is read) and the build record, and says what is next (e.g. the build
+   checks on the parts). A failed plate stays in the build folder with the cause in the log, so
+   the failure can be explained later.
 
 ## Recording
 - File the 3MFs in the build's folder: `builds/B00n/B00n_print_<printer>.3mf` (Git LFS). Every plate
@@ -66,9 +83,19 @@ section 8), not per printer, in the lab repository's `qualifications.csv`:
 - **Print log** (`builds/B00n/print_log.csv`): one row per part per plate, with `pn, description,
   qty, file, printer, filament, state, started, finished, notes`. `slice_bambu.py --log` adds the
   rows as "sliced". As the plate prints, the state moves to printing, then done (or failed), with
-  the printer, the filament from the active AMS slot, and the times. Another plate that only
+  the printer (its `EQ-nnn` from the lab repository, then its name, e.g. `EQ-004 headache (P1S)`;
+  never its serial), the filament from the active AMS slot, and the times. Another plate that only
   repeats parts already printed becomes "not used". The log shows what still needs printing.
 - Organization add-on: `print_log.py update` reads the printers (read-only) and updates every
-  build's log; `print_log.py todo` lists what is not printed yet.
+  build's log, with the real start and finish times whenever it runs; `print_log.py todo` lists
+  what is not printed yet.
+- **Build record:** when the first plate is sliced, the build has started: open
+  `builds/B00n/build.yaml` if it does not exist (minimalQMS SOP-006 section 5). Once a plate is
+  done, list it under `made_in_house`: the parts, the 3MF, the printer's `EQ-nnn` and the process
+  (printer model, filament, profile, nozzle) used; its material family is the one qualified.
+- **Qualification evidence** is the test plate's 3MF (it holds the settings), the cube's measured
+  sizes and a photo, kept in the lab repository, not in a product's build folder.
+- A failed plate is a nonconformance of the process: raise an NC (minimalQMS SOP-008) with the
+  cause and the fix, and keep the plate.
 - After a fix to a printed part (a new export in A02), slice again; the old 3MF stays with the
   build that used it.
