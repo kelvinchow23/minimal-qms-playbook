@@ -11,7 +11,7 @@ and an agent loads as a skill. One file serves both, so the two can't drift apar
 |---|---|
 | [fusion-cad](skills/fusion-cad/SKILL.md) | Modelling in Autodesk Fusion, and releasing a part or assembly from it |
 | [onshape-cad](skills/onshape-cad/SKILL.md) | The same, in Onshape |
-| [design-for-x](skills/design-for-x/SKILL.md) | Designing a part or assembly so it is easy to assemble, service and 3D print, in any CAD tool |
+| [design-for-x](skills/design-for-x/SKILL.md) | Designing a part or assembly so it is easy to make (3D printing by default, machining, other processes), assemble and service, in any CAD tool |
 | [kicad-design](skills/kicad-design/SKILL.md) | Schematic and PCB design in KiCad, and releasing a board |
 | [assembly-instructions](skills/assembly-instructions/SKILL.md) | Writing the assembly instruction for an in-house assembly (SOP-006) |
 | [purchasing](skills/purchasing/SKILL.md) | Ordering parts for a build and recording the order (SOP-005) |
