@@ -133,6 +133,13 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
      data. They are what the design depends on.
    - **Other features** (sensors, connectors, component heights) may be approximate. Flag them
      as unconfirmed; a human checks them by hand against a real part.
+   - **Simple turned parts** (heat-set inserts, spacers, pins) whose supplier listing gives only
+     the key sizes are modelled from those sizes as a parametric design: the key dimensions are
+     user parameters, every sketch is on the XY plane at the origin, and the look is suggested
+     with simple features (e.g. two knurl bands and a groove), not real knurls or threads.
+     For a heat-set insert the parameters are `thread_d`, `insert_od`, `insert_len`, plus
+     `hole_d` and `hole_depth` for the hole in the plastic part (from
+     [heat-set-inserts.csv](heat-set-inserts.csv)), so the design that uses it can read them.
 6. Never guess the dimensions of an off-the-shelf part. Flag any geometry that is not from a
    supplier model, the manufacturer's data or a measurement as **unconfirmed**, in the design's
    description and in the review package, until a human confirms it.
