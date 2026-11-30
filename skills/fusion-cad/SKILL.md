@@ -2,7 +2,7 @@
 name: fusion-cad
 description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to minimalQMS part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, when an existing Fusion project is being adopted and cleaned up, or when a Fusion part or assembly is being released.
 metadata:
-  rev: F
+  rev: G
   status: draft
 ---
 
@@ -20,6 +20,7 @@ in Autodesk Fusion. Parts are assumed to be 3D printed unless stated otherwise.
 | Lifecycle (draft, released) | git: branch or PR = draft; merged and tagged = released (SOP-002 section 5) | Fusion's own lifecycle or release features |
 | BOM | product repo, build-document appendix A01 (read from the CAD) | Fusion only |
 | Make files (STL/3MF, STEP, PDF) | product repo, build-document appendix A02 | Fusion only |
+| Off-the-shelf models | one shared Fusion folder, `OTS library`; listed in the OTS library's `model` column | a copy in each product's folder |
 
 Fusion versions (`v12`) are not revisions (`B`). A revision points to one Fusion version
 through the build document's title block (design source) and the A02 README. Do not use
@@ -34,8 +35,13 @@ Fusion's own lifecycle or release features as the record; they would duplicate g
    Before a PN is allocated, a descriptive name is fine.
 3. Never put the revision in a name. Record it in the design's properties, together with the
    Part Number property set to the PN.
-4. Project folder: the assembly and custom parts in the project root; off-the-shelf part
-   files in a subfolder named `OTS parts`, and retired designs in a subfolder named `Obsolete`.
+4. Product folder: the assembly and custom parts in its root, and retired designs in a
+   subfolder named `Obsolete`. Off-the-shelf designs are not kept per product. They live
+   once, in a shared Fusion folder named `OTS library` beside the product folders (in the
+   same Fusion project, so every assembly can reference them): one design per PN, ghost
+   designs included. A product folder that still has its own `OTS parts` subfolder (the
+   older layout) is moved over when no build is in progress: move the designs, never copy or
+   re-upload them, then open the assembly and check that every reference still resolves.
 5. Keep one design per PN and revise it in place. Fusion's version history holds every
    version, a milestone marks each released revision (see Releasing), and assembly references
    point to specific versions. Do not keep `revA`, `WIP` or `vN` copies: copies break
@@ -104,34 +110,48 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
 
 1. Look up the OTS library (`minimal-qms-locker-room`) first, and prefer a part that is already
    in it. Treat every part in the library as available. This skill does not list parts.
-2. Use the supplier's real STEP model wherever one exists (e.g. McMaster-Carr). For
+2. **One model per PN, shared by every product.** The library's `model` column says whether
+   the part already has a model, and `models.csv` in the organization's private library says
+   where that design is in the hub. If it has one, insert that design from the shared
+   `OTS library` folder; never upload or model a second one. If it has none, add it to the
+   shared folder by the rules below, then record it: set `model` and `model_source` in the
+   library, and add its row to `models.csv`
+   ([fusion_ots_models.py](fusion_ots_models.py) lists the folder as those rows, and names
+   any PN that has two designs).
+3. Use the supplier's real STEP model wherever one exists (e.g. McMaster-Carr). For
    McMaster-Carr, download the non-threaded version.
-3. If the supplier has no STEP model, first ask the human whether a good community model
+4. If the supplier has no STEP model, first ask the human whether a good community model
    exists (e.g. on GrabCAD, which needs the human's own sign-in to download). Only if there is
    none, ask the human before modelling it, and build it only from a technical drawing or
    measurements the human provides.
-4. A model built from the manufacturer's drawing, datasheet or board file is the part's real
-   model, not a stand-in. Save it as its own design in `OTS parts`, named by its PN, like any
-   other part (Files and folders, rule 1), and record its source in the design's description.
+5. A model built from the manufacturer's drawing, datasheet or board file is the part's real
+   model, not a stand-in. Save it as its own design in the shared `OTS library` folder, named
+   by its PN, like any other part (Files and folders, rule 1), and record its source in the
+   design's description.
    - **Mounting holes** (positions, diameters, board outline) must come from the manufacturer's
      data. They are what the design depends on.
    - **Other features** (sensors, connectors, component heights) may be approximate. Flag them
      as unconfirmed; a human checks them by hand against a real part.
-5. Never guess the dimensions of an off-the-shelf part. Flag any geometry that is not from a
+6. Never guess the dimensions of an off-the-shelf part. Flag any geometry that is not from a
    supplier model, the manufacturer's data or a measurement as **unconfirmed**, in the design's
    description and in the review package, until a human confirms it.
-6. Name each OTS component `<CCC-NNNN> <short name>` and set its Part Number property.
+7. Name each OTS component `<CCC-NNNN> <short name>` and set its Part Number property.
    Allocate the PN first with the OTS library's `new_pn.py`.
-7. Give a downloaded or uploaded model its PN name (e.g. rename the STEP file to
+8. Give a downloaded or uploaded model its PN name (e.g. rename the STEP file to
    `ECM-0004 Raspberry Pi Zero 2 W.step`) before uploading it to Fusion, or at least before
    inserting it anywhere. The component name an assembly shows comes from the design's own
    name, and renaming the file in the Data Panel afterwards does not change it.
-8. Make every OTS model look like the real part in the supplier's product photo, whether it
+9. Make every OTS model look like the real part in the supplier's product photo, whether it
    was imported or built: board colour (e.g. SparkFun red, Adafruit black, Raspberry Pi
    green), connector housings, metal finishes (tin, gold pads, brass inserts, black or zinc
    screws). Imported STEP files often arrive grey or one colour; recolour them by body.
    Check against the product photo before saving, and keep the photo's URL in the design's
    description.
+10. A shared design is used by several products. Change it only to correct it (a wrong hole
+    position, a colour, a missing Part Number), and say what changed in the version
+    description. Each assembly keeps the version it references until that reference is
+    updated, and a released product is frozen in its exports, so a correction never changes
+    a release by itself. A different part is a new PN and a new design, never an edit.
 
 ## Assemblies
 
@@ -165,7 +185,7 @@ Hard rules. Nothing in a saved assembly may be draggable.
    components to hide them.
 7. **Ghost designs.** A part that is on the BOM but not worth modelling (cables, wiring, an SD
    card, a wall power supply, labels, consumables) still goes into the CAD, so the BOM read from
-   the CAD is complete. Make it an empty design in `OTS parts`, named
+   the CAD is complete. Make it an empty design in the shared `OTS library` folder, named
    `<CCC-NNNN> <short name> (ghost)`, with its Part Number property set and the description
    `GHOST: not modelled; present so the CAD BOM is complete.` Insert it into the `BOM only`
    group once per unit used, grounded, with no joints. Model the part instead when its shape
@@ -193,7 +213,8 @@ For a design that already exists and is being brought under minimalQMS so it can
    to change.
 6. **Then bring the structure to this skill's standard,** one step at a time, saving after
    each: every custom part in its own design, named by its PN with the Part Number property
-   set; off-the-shelf parts in `OTS parts`; one grounded component and joints everywhere else;
+   set; off-the-shelf parts in the shared `OTS library` folder (the design that is already
+   there, when the part has one); one grounded component and joints everywhere else;
    the browser tree grouped by kind; ghost designs for what is on the BOM but not modelled.
 7. **Do not improve the design** while doing this. Make a change only where the unit cannot be
    rebuilt without it, and note everything else for a later iteration.
@@ -244,6 +265,9 @@ Before the review:
    File > Export; the API writes an `.f3d` without the referenced designs, so ask the human
    for the `.f3z` when one is wanted. STEP and `.f3d` name parts by their Part Number
    property: set it on every part first.
+   Off-the-shelf parts need no files of their own. The assembly STEP holds each one as a
+   solid named by its PN, and a `.f3z` packs their designs, so a released package is complete
+   by itself and does not depend on the shared `OTS library` folder.
    Before exporting, check that nothing is hidden (Appearance and saving, rule 3);
    [fusion_bom.py](fusion_bom.py) lists hidden components and bodies. After exporting, check
    the files hold everything: the assembly STEP names every PN on the BOM, and each STL has
@@ -301,6 +325,8 @@ The milestone list then shows which version of each design was approved at each 
   (the API cannot change it), and may refuse a Part Number value through the API without an
   error: read the property back after setting it. If it will not take, ask the human to set
   it in the Properties dialog, and until then record the value it holds.
+- If a script's printed output does not come back through the MCP server, end the script by
+  raising an exception whose message is the report; the message is returned.
 - After every save, confirm that the design's latest version number went up. "Save returned
   true" is not proof; the save may not have landed.
 
