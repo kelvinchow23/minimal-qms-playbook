@@ -2,7 +2,7 @@
 name: assembly-instructions
 description: Write or update the assembly instruction for an in-house assembly (minimalQMS SOP-006-A04) as a picture-led guide in the style of flat-pack furniture instructions, with short callout IDs from the BOM, CAD renders for every step, and a buildability check against the CAD model. Use when an assembly needs an instruction before its first build, or when its design changes.
 metadata:
-  rev: D
+  rev: E
   status: draft
 ---
 
@@ -111,7 +111,8 @@ orientation check).
 7. **Each step** has:
    - a large step number and a short title (a few words);
    - a parts box: thumbnail, callout and quantity (beside the thumbnail) for each part used in
-     this step;
+     this step. The fasteners that hold a part go on the same line as that part, e.g.
+     `A3 ×1 + H2 ×4 + H5 ×4`, so the builder picks up the part and its hardware together;
    - a tools box, if the step needs a tool;
    - one CAD render, with a callout bubble and a leader line to every place a part goes, and
      each cable's route drawn as a line from connector to connector; for a part that closes
@@ -120,6 +121,10 @@ orientation check).
    - a legend: one line per callout, quantity and an action of a few words ("press flush");
    - at most two short notes, for what the picture cannot show.
 8. One colour per class, the same throughout the guide.
+9. **Repeated sub-assemblies are built once.** When the same group of parts is built more
+   than once (e.g. two identical brackets on rails), give it one detail step with a large
+   `×N` badge and the quantities for one. Later steps fit it as a single part, e.g.
+   `Group 1 ×2 (step 1)`, and do not show how to build it again.
 
 ## Writing it
 
@@ -138,8 +143,8 @@ orientation check).
    a render after the first build, where it is clearer.
 7. List tools, consumables and safety notes in "Before you start". Set-up tools (a computer, an
    SD card reader) count as tools.
-8. Set `rev` to the assembly's revision, and `time_estimate` to a guess; correct it after the
-   first build.
+8. Set `rev` to the assembly's revision. Leave `time_estimate` blank until a build has been
+   timed; then fill it in from the build record. Do not guess it.
 
 Keep the guide's data in one file (`steps.json`: callouts, steps, cables) and generate the
 page and its PDF from it, so a change is made once.
@@ -168,7 +173,7 @@ failure:
    below the rims. The route plus plug allowance must fit the cable's length.
 6. **Closing.** A final interference check with the cable and plug envelopes in place: lids
    and covers close.
-7. **Instruction against BOM.** Every BOM line is in exactly one step, and quantities add up.
+7. **Instruction against BOM.** Every BOM line is in exactly one step, and quantities add up (a repeated sub-assembly counts ×N).
 8. **Pictures.** Every step has a render from this replay.
 
 These checks are only as good as the models: a connector on an unconfirmed OTS model is an
