@@ -30,14 +30,18 @@ SOP-006 section 8), not per printer and not per product, in the lab repository's
 colour or variant of the same family needs no new test.
 The test is the same for every printer: two models bundled with Bambu Studio
 (`resources/model/`), printed on one plate (about 1.1 h and 22 g in PETG on a P1S).
-- Slice `Bambu_Cube.stl` and `3DBenchy.stl` together with `slice_bambu.py` like any part, into
-  the lab repository: `qualifications/qualification_<model>_<filament>.3mf`. The register row
-  names the family; its evidence names the exact filament printed.
+- Take the next `QUAL-nnn` from the register and make its folder in the lab repository,
+  `qualifications/QUAL-nnn/`. Slice `Bambu_Cube.stl` and `3DBenchy.stl` together with
+  `slice_bambu.py` like any part, into `QUAL-nnn.3mf` there. The register line names the
+  family; the record (SOP-006-A09, `QUAL-nnn.md`) names the exact filament printed.
 - **Cube, with calipers** (cite their `EQ-nnn`): pass if X, Y and Z are each within ±0.2 mm of
   30.0 mm, measured across the flat faces at mid-height.
 - **Benchy, by eye:** pass if the bow overhang and the cabin roof and doorway bridges are clean,
   the chimney hole is open, there is little stringing and no layer shift.
-- Keep a photo of both beside the 3MF.
+- Keep a photo of both beside the 3MF, as `QUAL-nnn.jpg`.
+- Record each check in `QUAL-nnn.md` as it is done: limit, result, instrument, who and the
+  date. Then ask the human for the decision and quote their words in the record. The register
+  line changes to `qualified` only with that decision.
 - A product's own parts do not qualify a printer. Their build checks (fit of inserts, snaps,
   mating parts) show the parts are right.
 - Qualify before a model or material family (e.g. TPU or ASA) is first used for a real part,
