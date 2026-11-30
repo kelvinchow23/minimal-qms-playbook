@@ -6,7 +6,8 @@ organization's private parts library, which records where each part's 3D model l
 Paste the output over that file, then run the parts library's `tools/check.py`.
 
 Off-the-shelf designs are kept once, in a shared folder named `OTS library` beside the product
-folders (fusion-cad skill, Files and folders, rule 4). The script finds that folder from
+folders, in one subfolder per prefix (`OTS library/HWB`, `OTS library/ECM`, ...; fusion-cad skill,
+Files and folders, rule 4). A design in the wrong prefix subfolder is reported in its notes. The script finds that folder from
 LIBRARY_PATH, or, when that is not set, by looking upward from the active design's folder. It also
 lists designs still in a product's own `OTS parts` subfolder (the older layout) and says so in
 the notes, and it reports, after the rows:
@@ -60,7 +61,13 @@ def run(_context: str):
     shared = _shared_folder(app)
     if not shared:
         raise RuntimeError(f"No '{SHARED}' folder found: set LIBRARY_PATH, or open a design in a product folder beside it")
+    # designs sit in one subfolder per prefix (HWB, HWN, ECM, ...); loose files are listed too
     found = [(f, "") for f in _files(shared)]
+    for sub in _children(shared):
+        for f in _files(sub):
+            m = PN.match(f.name)
+            note = "" if not m or m.group(1)[:3] == sub.name else f"In subfolder '{sub.name}'; move it to '{m.group(1)[:3]}'"
+            found.append((f, note))
     for product in _children(shared.parentFolder):
         local = _child(product, LOCAL)
         if local:
