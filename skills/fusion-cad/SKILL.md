@@ -39,7 +39,8 @@ Fusion's own lifecycle or release features as the record; they would duplicate g
    subfolder named `Obsolete`. Off-the-shelf designs are not kept per product. They live
    once, in a shared Fusion folder named `OTS library` beside the product folders (in the
    same Fusion project, so every assembly can reference them): one design per PN, ghost
-   designs included. A product folder that still has its own `OTS parts` subfolder (the
+   designs included, in one subfolder per prefix (`OTS library/HWB`, `OTS library/ECM`, ...;
+   create the subfolder when its first design arrives). A product folder that still has its own `OTS parts` subfolder (the
    older layout) is moved over when no build is in progress: move the designs, never copy or
    re-upload them, then open the assembly and check that every reference still resolves.
 5. Keep one design per PN and revise it in place. Fusion's version history holds every
