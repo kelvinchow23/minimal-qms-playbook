@@ -326,7 +326,13 @@ The milestone list then shows which version of each design was approved at each 
   error: read the property back after setting it. If it will not take, ask the human to set
   it in the Properties dialog, and until then record the value it holds.
 - If a script's printed output does not come back through the MCP server, end the script by
-  raising an exception whose message is the report; the message is returned.
+  raising an exception whose message is the report; the message is returned. Do this only in
+  a script that changes nothing: an exception undoes every design edit the script made. A
+  script that edits ends normally, and a second, read-only script reports the result.
+- A sketch entity with no dimension or constraint stays where it was drawn when the part
+  changes size (a snap groove left in mid-air after a wall moved). Before changing a driving
+  parameter, check that every sketch reports fully constrained, and after it, that every
+  timeline item is healthy.
 - After every save, confirm that the design's latest version number went up. "Save returned
   true" is not proof; the save may not have landed.
 
