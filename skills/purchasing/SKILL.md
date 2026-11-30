@@ -2,7 +2,7 @@
 name: purchasing
 description: Order the parts for a build and record the order in the product repo (minimalQMS SOP-005), using the OTS library's requisition.py and record_order.py. Use when someone asks for order files for N units, says an order was placed, or records parts received.
 metadata:
-  rev: C
+  rev: A
   status: draft
 ---
 

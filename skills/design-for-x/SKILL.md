@@ -2,7 +2,7 @@
 name: design-for-x
 description: Design rules that make a part easy to make, assemble and service (DFM, DFA, DFS), whatever CAD tool is used. 3D printing is the default way to make a custom part, with rules for machining and a path for other processes. Use while modelling any custom part or an assembly, before its buildability check and design review, and when a build finds a part that was hard to make, fit or reach.
 metadata:
-  rev: B
+  rev: A
   status: draft
 ---
 

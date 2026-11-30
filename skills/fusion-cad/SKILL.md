@@ -2,7 +2,7 @@
 name: fusion-cad
 description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to minimalQMS part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, when an existing Fusion project is being adopted and cleaned up, or when a Fusion part or assembly is being released.
 metadata:
-  rev: G
+  rev: A
   status: draft
 ---
 
