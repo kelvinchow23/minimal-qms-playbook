@@ -29,8 +29,13 @@ names may differ from the GitHub names (e.g. `minimal-qms-rulebook` may be clone
 2. **Nothing organization-specific here.** No system names, account details, approval limits,
    people or prices. Those go in the private add-on.
 3. **Frontmatter:** `name` and `description` (what the skill does and when to use it), plus
-   `metadata` with `rev` and `status` (`draft` or `released`). Increment `rev` (A, B, C …)
-   when the meaning of a step changes; typo fixes do not need a new revision.
+   `metadata` with `rev` and `status` (`draft` or `released`). While a skill is `draft`, its
+   `rev` stays `A`; git history records each change. After it is released, increment `rev`
+   (B, C …) when the meaning of a step changes; typo fixes do not need a new revision.
+   *Interim rule:* this changes once SOP-001 sets the rules for work instructions
+   (`minimal-qms-rulebook` `docs/ROADMAP.md`). Draft letters B–G used before 2026-11-30
+   (e.g. `fusion-cad rev G`, cited in early product records) were draft revisions; find them
+   in this repo's git history by the commit that set that letter.
 4. **Every skill ends with an "Organization add-on" section** naming its add-on file.
 5. **Keep skills short:** what to do and the checks, not tutorials on the tool.
 6. **Use the shared names** from `minimal-qms-rulebook/docs/INTERFACES.md` (PN formats, file paths, columns).

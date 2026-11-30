@@ -2,7 +2,7 @@
 name: assembly-instructions
 description: Write or update the assembly instruction for an in-house assembly (minimalQMS SOP-006-A04) as a picture-led guide in the style of flat-pack furniture instructions, with short callout IDs from the BOM, CAD renders for every step, and a buildability check against the CAD model. Use when an assembly needs an instruction before its first build, or when its design changes.
 metadata:
-  rev: E
+  rev: A
   status: draft
 ---
 

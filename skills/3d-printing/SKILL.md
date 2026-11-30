@@ -2,7 +2,7 @@
 name: 3d-printing
 description: Prepare and record the 3D prints for a build (minimalQMS SOP-006): slice the released STL files into a ready-to-print Bambu Studio 3MF with slice_bambu.py, file it with the build, and record which printer, filament and file made the parts. Use when a build needs printed parts, or someone asks for a slicer file or plate.
 metadata:
-  rev: B
+  rev: A
   status: draft
 ---
 
