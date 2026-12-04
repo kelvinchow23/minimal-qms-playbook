@@ -208,8 +208,7 @@ For a design that already exists and is being brought under minimalQMS so it can
    version in the product repo's `02_design/as_found/` (a version list, e.g.
    `fusion_versions.csv`), and export the top assembly as STEP there. Fusion does not save a
    design that has not changed, so the version list, not a saved `as found` version, marks
-   the state. Never edit or delete those versions. Photos of the built unit are recommended
-   where one is available.
+   the state. Never edit or delete those versions.
 2. **Inventory the model against the unit.** List every component and body in the CAD
    ([fusion_bom.py](fusion_bom.py)) and every part on the built unit in the as-found inventory
    (`02_design/as_found/inventory.csv`). Each line is modelled, missing from the CAD, or wrong
