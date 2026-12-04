@@ -17,7 +17,8 @@ and an agent loads as a skill. One file serves both, so the two can't drift apar
 | [purchasing](skills/purchasing/SKILL.md) | Ordering parts for a build and recording the order (SOP-005) |
 | [3d-printing](skills/3d-printing/SKILL.md) | Slicing the released STLs for a build (Bambu Studio 3MF) and recording the prints |
 | [lab-drivers](skills/lab-drivers/SKILL.md) | Writing firmware or host drivers for lab devices and sensors |
-| [lab-computers](skills/lab-computers/SKILL.md) | Naming, setting up or renaming a lab computer (Raspberry Pi, PC), and keeping a reusable SD card image |
+| [naming](skills/naming/SKILL.md) | Naming something that has no part number: a unit's hostname, a bench computer, an instrument |
+| [raspberry-pi](skills/raspberry-pi/SKILL.md) | Setting up or renaming a Raspberry Pi, and keeping a reusable SD card image |
 
 ## Public playbook, private add-ons
 
