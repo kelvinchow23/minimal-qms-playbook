@@ -8,7 +8,7 @@ metadata:
 
 # Purchasing
 
-Carries out SOP-005. The tools are in the `minimal-qms-locker-room` repo; run them from its root.
+Carries out SOP-005. The tools are in the `minimal-qms-parts-library` repo; run them from its root.
 The organization's own ordering steps (its purchasing system, approvals, who places the
 order) are in the organization add-on, not here.
 
