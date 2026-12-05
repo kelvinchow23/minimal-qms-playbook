@@ -27,8 +27,11 @@ order) are in the organization add-on, not here.
 The BOM (A01) is per unit. What to order is decided now, by the human, for one build:
 1. Ask how many units the build is for, what is already on hand (inventory, spares from
    an earlier build), and whether anything else should go on the same supplier reqs (other
-   projects, side projects, stock). For an exact part (A01 Purchasing "exact part"), check that the stock is
-   that exact part; for "any matching part", that it matches the description.
+   projects, side projects, stock). For a "this MPN" line (A01 Purchasing; BOM `match: mpn`),
+   check that the stock is that MPN or one of the part's `alternates` in the OTS library; for a
+   "to spec" line (`match: spec`), that it matches the description, and if it differs from
+   the listed part, that the `match_check` feature has been checked (minimalQMS SOP-002
+   section 4).
 2. Write the stock to `builds/B00n/stock.csv` (`pn,qty_on_hand,source`, in pieces; `source` is
    where the stock came from: a purchase line, a supplier and rough date, the original unit of an
    adopted design, or `unknown`; minimalQMS SOP-005 section 5a) and run the tool
@@ -52,7 +55,7 @@ The BOM (A01) is per unit. What to order is decided now, by the human, for one b
 
 3. **The human reviews the order sheet** (`builds/B00n/order_sheet.md`): how many purchase reqs
    to send (one per supplier), each req's lines, quantities, prices and totals (also in CAD),
-   the parts taken from stock (marked where they must be the exact part), the parts made in
+   the parts taken from stock (each with what it must match), the parts made in
    house, and a short checklist. Report every warning on it (missing or old prices, unknown
    PNs); do not guess a missing value. Change the stock or the quantity and rerun until the
    human agrees with the sheet.
