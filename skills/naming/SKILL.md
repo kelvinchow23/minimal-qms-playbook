@@ -36,6 +36,13 @@ repeat them:
    beside the serial number, or in the equipment list.
 8. To rename something, change the name everywhere it is held, then check that the new name
    works (e.g. you can log in to the computer under it).
+9. A document states the rule for a name, not only an example: e.g. "the organization's
+   prefix, if it has one, then the serial number in lower case", with one real name as the
+   example. A document that gives only an example goes out of date when the format changes.
+10. When a name's format changes after a document that states it is released, search the
+    product repo for the old format (build document, operating guide, software README, build
+    records) and correct each place; in a build document the correction is a redline
+    (SOP-004 section 10).
 
 ## Organization add-on
 
