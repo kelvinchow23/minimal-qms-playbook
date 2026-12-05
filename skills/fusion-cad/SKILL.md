@@ -109,7 +109,7 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
 
 ## Off-the-shelf parts
 
-1. Look up the OTS library (`minimal-qms-locker-room`) first, and prefer a part that is already
+1. Look up the OTS library (`minimal-qms-parts-library`) first, and prefer a part that is already
    in it. Treat every part in the library as available. This skill does not list parts.
 2. **One model per PN, shared by every product.** The library's `model` column says whether
    the part already has a model, and `models.csv` in the organization's private library says
