@@ -204,13 +204,15 @@ Hard rules. Nothing in a saved assembly may be draggable.
 For a design that already exists and is being brought under minimalQMS so it can be rebuilt
 (SOP-004 section 7a). The aim is a model the unit can be rebuilt from, not a better design.
 
-1. **Freeze what was found.** Before any edit, save a version of every design with the
-   description `as found`, and export the top assembly as STEP into the product repo's
-   `02_design/as_found/`, with photos of the built unit. Never edit or delete those versions.
+1. **Freeze what was found.** Before any edit, list every design with its latest Fusion
+   version in the product repo's `02_design/as_found/` (a version list, e.g.
+   `fusion_versions.csv`), and export the top assembly as STEP there. Fusion does not save a
+   design that has not changed, so the version list, not a saved `as found` version, marks
+   the state. Never edit or delete those versions.
 2. **Inventory the model against the unit.** List every component and body in the CAD
    ([fusion_bom.py](fusion_bom.py)) and every part on the built unit in the as-found inventory
    (`02_design/as_found/inventory.csv`). Each line is modelled, missing from the CAD, or wrong
-   in the CAD. The human takes the unit apart where the photos do not show enough.
+   in the CAD. Where the unit is at hand, the human checks it, taking it apart where needed.
 3. **Fill the gaps, off-the-shelf parts first.** Identify each missing or stand-in part from its
    label, markings or order history, then bring in the supplier's model (Off-the-shelf parts).
    A part that cannot be identified stays "not identified" in the inventory; never guess it.
