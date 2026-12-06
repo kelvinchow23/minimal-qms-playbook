@@ -167,14 +167,22 @@ def main():
         fil = json.load(open(files["filament"], encoding="utf-8"))
         first_temp = (fil.get("nozzle_temperature_initial_layer") or ["0"])[0]
         with zipfile.ZipFile(sliced) as zz:
-            check_start(zz.read("Metadata/plate_1.gcode").decode(errors="replace"), first_temp)
+            for g in sorted(n for n in zz.namelist() if re.fullmatch(r"Metadata/plate_\d+\.gcode", n)):
+                check_start(zz.read(g).decode(errors="replace"), first_temp)      # every plate, not only the first
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         shutil.copyfile(sliced, args.out)
 
         z = zipfile.ZipFile(args.out)
         info = z.read("Metadata/slice_info.config").decode()
-        secs = re.search(r'key="prediction" value="(\d+)"', info)
-        grams = re.search(r'key="weight" value="([\d.]+)"', info)
+        # One <plate> block per plate: when the parts do not fit on one, Bambu Studio adds plates.
+        plates = []
+        for block in re.findall(r"<plate>(.*?)</plate>", info, re.S):
+            idx = re.search(r'key="index" value="(\d+)"', block)
+            secs = re.search(r'key="prediction" value="(\d+)"', block)
+            grams = re.search(r'key="weight" value="([\d.]+)"', block)
+            names = re.findall(r'<object [^>]*name="([^"]+)"', block)
+            plates.append((idx.group(1) if idx else "?", int(secs.group(1)) if secs else None,
+                           grams.group(1) if grams else None, names))
         if args.log:
             fields = ["pn", "description", "qty", "file", "printer", "filament", "state", "started", "finished", "notes"]
             new = not os.path.exists(args.log)
@@ -187,8 +195,15 @@ def main():
                                 "printer": "-", "filament": "-", "state": "sliced", "started": "-",
                                 "finished": "-", "notes": f"sliced for {args.printer}"})
         print(f"wrote {args.out}: {args.printer}, {presets['process']}, {presets['filament']}, {PLATE}")
-        print(f"  {len(models)} parts on 1 plate; about {int(secs.group(1)) / 3600:.1f} h, {grams.group(1)} g"
-              if secs and grams else "  (no time/weight in slice info)")
+        if not plates:
+            print("  (no plate information in slice info)")
+        for idx, secs, grams, names in plates:
+            what = ", ".join(f"{names.count(n)} x {n.rsplit('.', 1)[0]}" for n in dict.fromkeys(names))
+            print(f"  plate {idx}: {len(names)} parts ({what}); "
+                  + (f"about {secs / 3600:.1f} h, {grams} g" if secs is not None and grams else "no time/weight"))
+        if len(plates) > 1:
+            print(f"  NOTE: the parts did not fit on one plate. This file holds {len(plates)} plates: print every one of them,"
+                  " and check every thumbnail (Metadata/plate_N.png).")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

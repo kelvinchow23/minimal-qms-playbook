@@ -11,7 +11,8 @@ metadata:
 Carries out the printed-part side of a build (SOP-006). The released make files (appendix A02)
 are STLs with a print note ("PETG, any colour, standard print profile"); they say what to make,
 not how one printer made it. The sliced 3MF is the record of how a build's parts were printed,
-so a print can be repeated exactly.
+so a print can be repeated exactly. Once units from a plate have passed their tests, that plate
+is released with the design (Released plates, below).
 
 How a part is designed so that it prints well (orientation, overhangs, bridges, snaps, insert
 bosses, test pieces) is in the [design-for-x](../design-for-x/SKILL.md) skill. A plate that
@@ -64,8 +65,26 @@ The test is the same for every printer: two models bundled with Bambu Studio
      plate), so the file is reproducible on any Bambu Studio install. `--printer` is P1S or H2S
      (0.4 mm nozzle); make one file per printer the human might use and let them pick.
 3. Check the plate thumbnail in the 3MF (`Metadata/plate_1.png`): every part on the plate, each
-   the right way up. Report the print time and filament use the script prints.
+   the right way up. Report the print time and filament use the script prints. When the parts do
+   not fit on one plate the file holds several (`plate_2.png`, ...), and the script lists what is
+   on each: check every thumbnail, and tell the human that every plate has to be printed.
 4. The 3MF holds the G-code: the human sends it to the printer as it is.
+
+## Released plates
+The plates the verified units were printed from are released in appendix A02 (minimalQMS SOP-004
+section 9), so anyone building more units prints the parts the same way without slicing.
+- At G3, copy each plate that made the released units from `builds/B00n/` to
+  `02_design/build_document/make_files/`, named
+  `<assembly PN>_plate_<printer model>_x<units per plate>_rev_<X>.3mf` (e.g.
+  `PRX-A-0001_plate_P1S_x2_rev_A.3mf`). Not the failed plates or the ones never printed.
+- List each in the A02 README: the printer model, material, profile, nozzle and plate, how many
+  units it makes, and the build it was proven in.
+- **Building more units:** print a released plate as it is when the printer model matches;
+  plates to print = units needed divided by units per plate, rounded up. For another printer
+  model, another count or another material family, slice again from the released STLs with the
+  settings the A02 README gives, and file that plate with the build as usual. A plate sliced
+  for a repeat build is not a released file until a change request adds it.
+- A released plate changes only with the build document's revision.
 
 ## Sending a plate to the printer
 1. Before sending, read the printer's AMS (organization add-on: `bambu_status.py`, read-only) and
