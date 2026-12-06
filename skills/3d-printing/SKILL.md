@@ -65,7 +65,9 @@ The test is the same for every printer: two models bundled with Bambu Studio
      plate), so the file is reproducible on any Bambu Studio install. `--printer` is P1S or H2S
      (0.4 mm nozzle); make one file per printer the human might use and let them pick.
 3. Check the plate thumbnail in the 3MF (`Metadata/plate_1.png`): every part on the plate, each
-   the right way up. Report the print time and filament use the script prints.
+   the right way up. Report the print time and filament use the script prints. When the parts do
+   not fit on one plate the file holds several (`plate_2.png`, ...), and the script lists what is
+   on each: check every thumbnail, and tell the human that every plate has to be printed.
 4. The 3MF holds the G-code: the human sends it to the printer as it is.
 
 ## Released plates

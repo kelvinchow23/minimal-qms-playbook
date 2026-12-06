@@ -20,7 +20,8 @@ This skill sets the order of the work. The detail of each step is in the skill i
 1. **Check the setup, and say what is missing before anything else.**
    - Cloned side by side in one folder: the product repo, `minimal-qms-playbook` (this repo) and
      `minimal-qms-parts-library`. Without the parts library nothing can be ordered.
-   - Python 3 with `pyyaml`.
+   - Python 3 with `pyyaml`, and Git LFS (`git lfs pull` in the product repo): the make files
+     and print plates are LFS files, and without it they are small text pointers.
    - Members of the organization also clone the private playbook, the private parts library and
      the lab repository (organization add-on). Without them: no prices that are not public, no
      approved-supplier list, no printer list. Say which of these applies and carry on.
@@ -32,9 +33,11 @@ This skill sets the order of the work. The detail of each step is in the skill i
    `deviations/`, `nonconformance/`, `02_design/build_document/redlines.csv` and
    `02_design/future_improvements.csv`. Tell the person, in a few lines, anything that changes
    what they buy or do: a part that was substituted, a step that was done differently, a known
-   weakness. Do not fix the design on the way: if the person wants it changed first, that is a
-   change request (SOP-004 section 7), then the build.
-4. **Ask how many units,** and who is building.
+   weakness. A nonconformance marked to be closed "at the next build" is closed in this one: do
+   what it says. Do not fix the design on the way: if the person wants it changed first, that is
+   a change request (SOP-004 section 7), then the build.
+4. **Ask how many units,** and who is building. A builder who is not in `roles.yaml` is added
+   to it, in the same pull request.
 
 ## The build, in order
 
@@ -47,19 +50,30 @@ This skill sets the order of the work. The detail of each step is in the skill i
      inventory (organization add-on); otherwise the count is the person's.
    - Run the ordering tool on the BOM source, `02_design/build_document/bom.csv`. The issued A01
      in `03_build_package/` is the same BOM written for a person; the tool does not read it.
+   - Before the order sheet, raise what the person should decide: a part an earlier build
+     replaced (which one to buy this time; a part that differs from its BOM line is a deviation
+     they approve); the lines where the BOM allows any matching part, with the listed part's
+     price, so they can buy a cheaper equivalent; and spares for small hardware (screws,
+     inserts), which the tool orders with none.
    - Show the order sheet: what is ordered from whom, what comes from stock, the total. Nothing
      is ordered before the person agrees to it, and the agent never places an order.
-   - Record the order and, later, the receipt. Inspect critical parts on receipt (SOP-006
-     section 3) where the build document has an A05.
+   - Record the order and, later, the receipt. Where the build document lists incoming checks
+     for critical parts (SOP-006 section 3), do them on receipt and fill the record (A05).
 3. **Printed and other made parts** ([3d-printing](../3d-printing/SKILL.md)). Use the released
    plates in A02 as they are when the printer model matches: plates to print = units needed
    divided by units per plate, rounded up. For another printer model or a different count,
    slice again from the released STLs with the settings the A02 README gives. Record every
    plate in the print log.
 4. **Software,** where the product has it: the released version (appendix A06, or the
-   repository and version the build document names).
+   repository and version the build document names). Where no software is released with the
+   product, say so plainly before the build starts: what a finished unit will do, what it will
+   not, and what the tests need installed. For a Raspberry Pi, prepare the card and the network
+   with the [raspberry-pi](../raspberry-pi/SKILL.md) skill.
 5. **Assemble,** one traveller per unit: copy the A04 CSV to `builds/B00n/traveller_<unit>.csv`
-   and give each unit its serial number (SOP-002 section 7). Go through the assembly
+   and give each unit its serial number: `<PN>-YYMMDD<letter>`, the date being the day of the
+   unit's first traveller step, the letter A, B, C ... for units started that day (SOP-002
+   section 7). A traveller row marked for the first unit only is done on the first unit of this
+   build and marked `na` on the others. Go through the assembly
    instructions with the person step by step; fill the traveller from their answers and their
    photos. A check that fails stops that unit: record what was seen and raise a nonconformance
    (SOP-008).

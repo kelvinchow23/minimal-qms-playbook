@@ -44,6 +44,9 @@ The BOM (A01) is per unit. What to order is decided now, by the human, for one b
        [--extra <product>/builds/B00n/extras.csv]
    ```
 
+   The tool finds the product repo from the BOM's path; with an older copy of the parts library,
+   add `--repo <product>`.
+
    **Extras** are lines that are not for this build but ride on the same req (one req per
    supplier). `extras.csv` has `pn,qty,for`, e.g. `ECM-0005,2,inventory`. Add a part you will
    buy again to the OTS library first (`new_pn.py`), with its supplier part number and price
