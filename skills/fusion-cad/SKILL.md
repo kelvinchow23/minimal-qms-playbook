@@ -148,6 +148,23 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
     description. Each assembly keeps the version it references until that reference is
     updated, and a released product is frozen in its exports, so a correction never changes
     a release by itself. A different part is a new PN and a new design, never an edit.
+11. **Reduce an electronics model before uploading it.** A supplier's board model often
+    holds thousands of solids (every passive, chip and pad), and it slows every assembly
+    that uses it. A design needs the board outline, the mounting holes, the large
+    connectors and whatever sets the height; nothing else. Before the upload, run
+    [step_reduce.py](step_reduce.py) on the STEP file: it drops every part smaller than a
+    limit (3 mm in its largest direction unless told otherwise) and leaves the kept solids
+    exactly as the supplier made them, colours included.
+    - Run it with no output file first; it reports how many parts remain at each limit.
+      Aim for a few hundred solids at most.
+    - Check the reduced file still has the board, every connector, the pin headers and the
+      tallest parts. If something that matters is gone, lower the limit.
+    - Say in the design's description that the model is reduced, with the limit used, and
+      keep `model` in the library as `supplier`: the geometry is still the supplier's.
+    - If one or two very detailed parts still make the file heavy, leave them. Replacing a
+      part with a simpler shape is modelling (rule 5), and the human decides.
+    - Reduce the file outside the CAD tool. Opening the full model to delete parts by hand
+      is what runs a computer out of memory.
 
 ## Assemblies
 
