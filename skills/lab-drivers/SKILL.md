@@ -1,14 +1,12 @@
 ---
 name: lab-drivers
-description: Write device drivers and sensor code for lab hardware with one serial protocol and proven sensor practices, so instruments built under minimalQMS talk to lab software the same way. Use when writing firmware or host code that talks to a lab device or reads a sensor.
+description: Write device drivers and sensor code for lab hardware with one serial protocol and proven sensor practices, so every instrument talks to lab software the same way. Use when writing firmware or host code that talks to a lab device or reads a sensor.
 metadata:
   rev: A
   status: draft
 ---
 
 # Lab device drivers
-
-Carries out SOP-004 section 9 (build package: software) for firmware and host drivers.
 
 ## Serial protocol
 
@@ -26,9 +24,19 @@ Carries out SOP-004 section 9 (build package: software) for firmware and host dr
    VOC and RH. When a sensor must be enclosed, vent it well, keep it away from heat sources, and
    verify readings against an open reference.
 
+## Using this with minimalQMS
+
+Skip this section if your project does not use
+[minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook). Everything above stands
+without it.
+
+Carries out SOP-004 section 9 (build package: software) for firmware and host drivers: released
+driver and firmware files are appendix A06 of the build document.
+
+Neither this skill nor an organization add-on may contradict an SOP.
+
 ## Organization add-on
 
 If the private playbook is cloned beside this repo, also read
 `minimal-qms-playbook-private/skills/lab-drivers/lab-drivers-private-addon.md`. It adds local
-conventions. Where it conflicts with this file, the add-on applies. Neither may conflict with
-an SOP.
+conventions. Where it conflicts with this file, the add-on applies.
