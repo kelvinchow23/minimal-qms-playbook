@@ -1,6 +1,6 @@
 ---
 name: fusion-cad
-description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to minimalQMS part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, when an existing Fusion project is being adopted and cleaned up, or when a Fusion part or assembly is being released.
+description: Model parts and assemblies in Autodesk Fusion to a consistent standard (symmetry, sketches, holes, 3D-print defaults, heat-set inserts, off-the-shelf models) so they map to part numbers, and release them (exports before the review, BOM check, milestones after approval). Use when creating, changing or reviewing mechanical CAD in Fusion, when an existing Fusion project is being adopted and cleaned up, or when a Fusion part or assembly is being released.
 metadata:
   rev: A
   status: draft
@@ -8,23 +8,11 @@ metadata:
 
 # Fusion CAD
 
-Carries out SOP-002 (part numbers, revisions) and SOP-004 (build package) for designs kept
-in Autodesk Fusion. Parts are assumed to be 3D printed unless stated otherwise.
+For designs kept in Autodesk Fusion. Parts are assumed to be 3D printed unless stated otherwise.
 
-## Where things live
-
-| Thing | Lives in | Not in |
-|---|---|---|
-| Geometry and its version history | Fusion | git |
-| Part numbers and revisions | product repo: the assembly's BOM source (`02_design/build_document/bom.csv`) | Fusion properties or Fusion Manage |
-| Lifecycle (draft, released) | git: branch or PR = draft; merged and tagged = released (SOP-002 section 5) | Fusion's own lifecycle or release features |
-| BOM | product repo, build-document appendix A01 (read from the CAD) | Fusion only |
-| Make files (STL/3MF, STEP, PDF) | product repo, build-document appendix A02 | Fusion only |
-| Off-the-shelf models | one shared Fusion folder, `OTS library`; listed in the OTS library's `model` column | a copy in each product's folder |
-
-Fusion versions (`v12`) are not revisions (`B`). A revision points to one Fusion version
-through the build document's title block (design source) and the A02 README. Do not use
-Fusion's own lifecycle or release features as the record; they would duplicate git.
+Fusion versions (`v12`) are not revisions (`B`): a revision is a letter given to a design when
+it is approved, and it points to one Fusion version. Part numbers are `PPP-NNNN` for a custom
+part, `PPP-A-NNNN` for an assembly and `CCC-NNNN` for an off-the-shelf part (OTS library).
 
 ## Files and folders
 
@@ -44,23 +32,23 @@ Fusion's own lifecycle or release features as the record; they would duplicate g
    older layout) is moved over when no build is in progress: move the designs, never copy or
    re-upload them, then open the assembly and check that every reference still resolves.
 5. Keep one design per PN and revise it in place. Fusion's version history holds every
-   version, a milestone marks each released revision (see Releasing), and assembly references
+   version, a milestone marks each released revision, and assembly references
    point to specific versions. Do not keep `revA`, `WIP` or `vN` copies: copies break
    references and leave several files claiming one PN. The frozen copy of a released revision
-   is its export in git, named with the revision (SOP-002 section 4).
+   is its exported file, named with the revision.
 6. Make a copy only when:
-   - the change is not interchangeable: "Save as" a new design with its new PN (SOP-002
-     section 4); or
+   - the change is not interchangeable (the new part cannot replace the old one everywhere):
+     "Save as" a new design with its new PN; or
    - you are exploring an idea that may be thrown away: copy to a scratch design named
      `scratch - <idea>`, with no PN. Bring the chosen geometry back into the PN design, then
      move the scratch design to `Obsolete`.
-7. Never delete a design that has been released (milestoned for a gate or ECO). When it is
-   retired, move it to `Obsolete` and prefix its name with `OBSOLETE`. PNs are never reused
-   (SOP-002 section 3). A draft that was never released and has been replaced, e.g. a rough
+7. Never delete a design that has been released (it has a milestone). When it is
+   retired, move it to `Obsolete` and prefix its name with `OBSOLETE`. PNs are never reused.
+   A draft that was never released and has been replaced, e.g. a rough
    model swapped for an accurate one, may be deleted.
-8. The latest version of a design is work in progress. Before a gate or ECO, check that the
+8. The latest version of a design is work in progress. Before a release, check that the
    latest version is the one to be milestoned. Anyone who needs a released revision takes it
-   from the release exports in git, or opens the milestone version, not the latest.
+   from the released exports, or opens the milestone version, not the latest.
 
 ## Modelling practice
 
@@ -142,7 +130,7 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
      [heat-set-inserts.csv](heat-set-inserts.csv)), so the design that uses it can read them.
 6. Never guess the dimensions of an off-the-shelf part. Flag any geometry that is not from a
    supplier model, the manufacturer's data or a measurement as **unconfirmed**, in the design's
-   description and in the review package, until a human confirms it.
+   description and to whoever reviews the design, until a human confirms it.
 7. Name each OTS component `<CCC-NNNN> <short name>` and set its Part Number property.
    Allocate the PN first with the OTS library's `new_pn.py`.
 8. Give a downloaded or uploaded model its PN name (e.g. rename the STEP file to
@@ -199,7 +187,90 @@ Hard rules. Nothing in a saved assembly may be draggable.
    group once per unit used, grounded, with no joints. Model the part instead when its shape
    matters to the design (e.g. a cable that needs routing space); the human decides.
 
-## Adopting an existing Fusion project
+## Appearance and saving
+
+1. Opaque appearances only. Exception: windows (e.g. a polycarbonate panel) are clear with a
+   very light blue tint.
+2. When saving any design, no sketches, construction planes, axes or points are visible.
+3. When saving any design, every component and body is visible. Fusion leaves hidden
+   components and bodies out of STEP and STL exports and renders without saying so (a lid
+   hidden to look inside went missing from an assembly STEP). Hide things only while working,
+   or with a group's eye icon (Assemblies, rule 6), and turn them back on before saving.
+
+## BOM
+
+1. Every component has a PN before the BOM is exported.
+2. Keep the BOM short: consolidate fasteners to one head type and length per size wherever
+   reasonable, instead of mixing heads and lengths.
+3. Group BOM views and drawing parts lists into off-the-shelf and custom parts. The PN format
+   already separates them (`CCC-NNNN` vs `PPP-NNNN`).
+
+## Agent notes
+
+- Deliver models as editable Fusion timelines. Do not hand over code-first CAD (e.g. CadQuery,
+  build123d) as the final model.
+- The Fusion MCP server works only while Fusion is open. Inspect the design before changing it.
+- The Fusion API uses **centimetres** and **radians**. Convert from millimetres and degrees.
+- Build geometry in small steps (sketch → profile → feature) and check visually after each
+  significant change.
+- Never overwrite or delete a milestone version.
+- Keep only one open copy of each design. Opening a referenced design again, or an older
+  version, gives a second copy whose saves can silently fail.
+- Edit a part by opening it directly from the Data Panel (agents: open its latest version),
+  with the assemblies that use it closed. A part opened through an assembly's references cannot
+  be saved. Changing only a property (e.g. Part Number) does not mark a design as modified, so
+  that save does nothing; make it together with a real change (naming an unnamed body is a
+  useful one; renaming a body and back also works).
+- A design made by uploading a STEP file keeps its upload name as the root component name
+  (the API cannot change it), and may refuse a Part Number value through the API without an
+  error: read the property back after setting it. If it will not take, ask the human to set
+  it in the Properties dialog, and until then record the value it holds.
+- If a script's printed output does not come back through the MCP server, end the script by
+  raising an exception whose message is the report; the message is returned. Do this only in
+  a script that changes nothing: an exception undoes every design edit the script made. A
+  script that edits ends normally, and a second, read-only script reports the result.
+- A sketch entity with no dimension or constraint stays where it was drawn when the part
+  changes size (a snap groove left in mid-air after a wall moved). Before changing a driving
+  parameter, check that every sketch reports fully constrained, and after it, that every
+  timeline item is healthy.
+- After every save, confirm that the design's latest version number went up. "Save returned
+  true" is not proof; the save may not have landed.
+
+## Open questions
+
+Not yet decided; raise them with the human when they come up:
+- Fillets: several separate fillet features, or one feature with several radii? The aim is a
+  model that does not break across iterations.
+
+## Using this with minimalQMS
+
+Skip this section if your project does not use
+[minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook). Everything above stands
+without it.
+
+Carries out SOP-002 (part numbers, revisions) and SOP-004 (build package) for designs kept in
+Autodesk Fusion. In the rules above: a design is released at a gate or by a change request
+(SOP-002 section 5); an interchangeable change gets a new revision and any other a new part
+number (SOP-002 section 4); part numbers are never reused (SOP-002 section 3); the frozen copy
+of a released revision is its export in git; and unconfirmed geometry is flagged in the review
+package.
+
+### Where things live
+
+| Thing | Lives in | Not in |
+|---|---|---|
+| Geometry and its version history | Fusion | git |
+| Part numbers and revisions | product repo: the assembly's BOM source (`02_design/build_document/bom.csv`) | Fusion properties or Fusion Manage |
+| Lifecycle (draft, released) | git: branch or PR = draft; merged and tagged = released (SOP-002 section 5) | Fusion's own lifecycle or release features |
+| BOM | product repo, build-document appendix A01 (read from the CAD) | Fusion only |
+| Make files (STL/3MF, STEP, PDF) | product repo, build-document appendix A02 | Fusion only |
+| Off-the-shelf models | one shared Fusion folder, `OTS library`; listed in the OTS library's `model` column | a copy in each product's folder |
+
+A revision points to one Fusion version through the build document's title block (design
+source) and the A02 README. Do not use
+Fusion's own lifecycle or release features as the record; they would duplicate git.
+
+### Adopting an existing Fusion project
 
 For a design that already exists and is being brought under minimalQMS so it can be rebuilt
 (SOP-004 section 7a). The aim is a model the unit can be rebuilt from, not a better design.
@@ -231,25 +302,7 @@ For a design that already exists and is being brought under minimalQMS so it can
 8. **Check:** the BOM read from the CAD has every inventory line that ends as a BOM line, and
    nothing in the CAD is missing from the inventory.
 
-## Appearance and saving
-
-1. Opaque appearances only. Exception: windows (e.g. a polycarbonate panel) are clear with a
-   very light blue tint.
-2. When saving any design, no sketches, construction planes, axes or points are visible.
-3. When saving any design, every component and body is visible. Fusion leaves hidden
-   components and bodies out of STEP and STL exports and renders without saying so (a lid
-   hidden to look inside went missing from an assembly STEP). Hide things only while working,
-   or with a group's eye icon (Assemblies, rule 6), and turn them back on before saving.
-
-## BOM
-
-1. Every component has a PN before the BOM is exported.
-2. Keep the BOM short: consolidate fasteners to one head type and length per size wherever
-   reasonable, instead of mixing heads and lengths.
-3. Group BOM views and drawing parts lists into off-the-shelf and custom parts. In `bom.csv`
-   the PN format already separates them (`CCC-NNNN` vs `PPP-NNNN`).
-
-## Releasing a part or assembly
+### Releasing a part or assembly
 
 A design is approved for build at G2 and released at G3, once units built from it pass
 their tests (SOP-002 section 5); after that, a change goes through an ECR and a new revision.
@@ -308,53 +361,17 @@ At release (G3; or an ECO after release):
    status to Released with the date (released file names gain `_YYMMDD`), commit with the
    exports, and after the merge tag `<PN>-rev<X>` with a GitHub Release (SOP-002 section 5).
 
-## Milestones at gates
+### Milestones at gates
 
 When a gate is passed (G2, G3, G4), mark a milestone on the current version of every design
 in the product: the top assembly, its sub-assemblies and every custom part. Name each
 `<PN> rev <X>` with the gate in the version description, even if the design did not change.
 The milestone list then shows which version of each design was approved at each gate.
 
-## Agent notes
-
-- Deliver models as editable Fusion timelines. Do not hand over code-first CAD (e.g. CadQuery,
-  build123d) as the final model.
-- The Fusion MCP server works only while Fusion is open. Inspect the design before changing it.
-- The Fusion API uses **centimetres** and **radians**. Convert from millimetres and degrees.
-- Build geometry in small steps (sketch → profile → feature) and check visually after each
-  significant change.
-- Never overwrite or delete a milestone version.
-- Keep only one open copy of each design. Opening a referenced design again, or an older
-  version, gives a second copy whose saves can silently fail.
-- Edit a part by opening it directly from the Data Panel (agents: open its latest version),
-  with the assemblies that use it closed. A part opened through an assembly's references cannot
-  be saved. Changing only a property (e.g. Part Number) does not mark a design as modified, so
-  that save does nothing; make it together with a real change (naming an unnamed body is a
-  useful one; renaming a body and back also works).
-- A design made by uploading a STEP file keeps its upload name as the root component name
-  (the API cannot change it), and may refuse a Part Number value through the API without an
-  error: read the property back after setting it. If it will not take, ask the human to set
-  it in the Properties dialog, and until then record the value it holds.
-- If a script's printed output does not come back through the MCP server, end the script by
-  raising an exception whose message is the report; the message is returned. Do this only in
-  a script that changes nothing: an exception undoes every design edit the script made. A
-  script that edits ends normally, and a second, read-only script reports the result.
-- A sketch entity with no dimension or constraint stays where it was drawn when the part
-  changes size (a snap groove left in mid-air after a wall moved). Before changing a driving
-  parameter, check that every sketch reports fully constrained, and after it, that every
-  timeline item is healthy.
-- After every save, confirm that the design's latest version number went up. "Save returned
-  true" is not proof; the save may not have landed.
-
-## Open questions
-
-Not yet decided; raise them with the human when they come up:
-- Fillets: several separate fillet features, or one feature with several radii? The aim is a
-  model that does not break across iterations.
+Neither this skill nor an organization add-on may contradict an SOP.
 
 ## Organization add-on
 
 If the private playbook is cloned beside this repo, also read
 `minimal-qms-playbook-private/skills/fusion-cad/fusion-cad-private-addon.md`. It adds local
-conventions. Where it conflicts with this file, the add-on applies. Neither may conflict with
-an SOP.
+conventions. Where it conflicts with this file, the add-on applies.

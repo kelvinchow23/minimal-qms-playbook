@@ -8,8 +8,8 @@ metadata:
 
 # Design for manufacture, assembly and service
 
-Rules to apply **while modelling**, in any CAD tool, during the design stage (minimalQMS SOP-004
-section 3; reviewed at G2 under SOP-003). The tool-specific how-to stays in the CAD skills
+Rules to apply **while modelling**, in any CAD tool, during the design stage. The tool-specific
+how-to stays in the CAD skills
 (fusion-cad, onshape-cad). The check that these rules were met is the buildability check
 in the assembly-instructions skill, run before the design review; a problem found there costs a
 redesign, and one found on the bench costs a remake, so design for them from the first sketch.
@@ -151,14 +151,14 @@ filter, a battery). List them in the design notes, then:
 
 1. **Use the real tool's size.** Measure the tools that build the unit (driver shaft and
    handle; insert iron: tip diameter, tip reach beyond the heater, heater diameter) and keep the
-   sizes with the tool's entry in the lab repository's `equipment.csv`. Do not assume a long,
+   sizes with the tool's entry in the equipment list. Do not assume a long,
    thin tool.
 2. **Model the tool as an envelope along the fastener's axis,** at the depth where the fastener
    is fully home, and check it against everything fitted by that step.
 3. **A hot tool needs air around it:** at least 2 mm between any heated part of the tool and
    plastic, over the whole stroke.
 4. **Until the tool is measured, the result is unconfirmed.** Use the defaults in the
-   assembly-instructions skill and say so in the review package.
+   assembly-instructions skill and say so at the design review.
 
 ## Test pieces
 
@@ -170,7 +170,7 @@ Record what it showed in the design notes; a change it prompts is a normal desig
 
 ## At the design review
 
-The review package shows, in one short table: each custom part's process and, where it is not
+Show the reviewers, in one short table: each custom part's process and, where it is not
 3D printing, why; each part's insertion path and any flip; each
 fastener's tool and whether the tool's size was measured or assumed; the service parts and how
 each comes out; each printed part's orientation and any support; the test pieces printed and
@@ -206,8 +206,20 @@ practice.
 - The general manufacture rules, the 2 mm heat margin and the service rules are house practice, from the LSN pilot (finding
   B001-C2: insert bosses 3.8 mm from full-height walls at the bottom of an 18 mm pocket).
 
+## Using this with minimalQMS
+
+Skip this section if your project does not use
+[minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook). Everything above stands
+without it.
+
+These rules belong to the design stage (SOP-004 section 3). The table under "At the design
+review" above goes in the review package of the G2 review (SOP-003). Measured tool sizes are
+kept with the tool in the lab repository's `equipment.csv`.
+
+Neither this skill nor an organization add-on may contradict an SOP.
+
 ## Organization add-on
 
 If the private playbook is cloned beside this repo, also read
 `minimal-qms-playbook-private/skills/design-for-x/design-for-x-private-addon.md`.
-Where it conflicts with this file, the add-on applies. Neither may conflict with an SOP.
+Where it conflicts with this file, the add-on applies.

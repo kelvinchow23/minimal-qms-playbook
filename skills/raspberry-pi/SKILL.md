@@ -67,5 +67,4 @@ a secret.
 
 If the private playbook is cloned beside this repo, also read
 `minimal-qms-playbook-private/skills/raspberry-pi/raspberry-pi-private-addon.md`. It adds
-local conventions. Where it conflicts with this file, the add-on applies. Neither may conflict
-with an SOP.
+local conventions. Where it conflicts with this file, the add-on applies.

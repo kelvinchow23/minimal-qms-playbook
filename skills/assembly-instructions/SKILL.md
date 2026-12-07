@@ -1,6 +1,6 @@
 ---
 name: assembly-instructions
-description: Write or update the assembly instruction for an in-house assembly (minimalQMS SOP-006-A04) as a picture-led guide in the style of flat-pack furniture instructions, with short callout IDs from the BOM, CAD renders for every step, and a buildability check against the CAD model. Use when an assembly needs an instruction before its first build, or when its design changes.
+description: Write or update the assembly instruction for an in-house assembly as a picture-led guide in the style of flat-pack furniture instructions, with short callout IDs from the BOM, CAD renders for every step, and a buildability check against the CAD model. Use when an assembly needs an instruction before its first build, or when its design changes.
 metadata:
   rev: A
   status: draft
@@ -8,70 +8,9 @@ metadata:
 
 # Assembly instructions
 
-Carries out SOP-006 for every in-house assembly (`PPP-A-NNNN` with `make: assemble`).
-
-The assembly instruction is the build document: one controlled document carrying the
-assembly's PN and revision, with numbered appendices as separate files, all flat in
-`03_build_package/`:
-
-| File | Contents |
-|---|---|
-| `<PN>_assembly_instructions_rev_<X>.pdf` | The assembly instruction |
-| `<PN>-A01_bom_rev_<X>.csv` | Bill of materials for the purchaser (see BOM columns below) |
-| `<PN>-A02_make_files_rev_<X>.zip` | Files to make the custom parts: STL for printed parts, drawings, Gerbers for PCBs |
-| `<PN>-A03_test_rev_<X>.pdf` | What to check: incoming, in-process and final checks; each test with a one-line brief, then in full; analyses |
-| `<PN>-A04_traveller_rev_<X>.pdf` and `.csv` | Build traveller, one per unit |
-| `<PN>-A05_incoming_rev_<X>.pdf` and `.csv` | Incoming inspection record, one per delivery |
-| `<PN>-A06_software_rev_<X>.zip` | Released software or firmware, once it has passed its tests (not frozen at G2) |
-
-Add further appendices (A07 …) only when a product needs them.
-
-**File names** carry the revision, and once released the release date: drafts are
-`<PN>-A01_bom_rev_A.csv`; released files (and the files inside A02) are
-`<PN>-A01_bom_rev_A_261126.csv` (YYMMDD, no time: a revision does not change twice in a day).
-
-**One revision for the whole document.** The appendices share the build document's revision
-and date. Any change to any appendix (a BOM line, a make file, a check, the traveller)
-changes the whole document: the date (and, after release, the revision letter) changes on the
-instruction and on every appendix together, in the same PR (SOP-001), even when the
-instruction's own text did not change. Before release, while the first units are built from
-the approved design, fixes keep the letter (SOP-002 section 5).
-
-**Status** in the title block is `Draft`, `Approved for build` (after G2) or `Released` (at
-G3, with the date in the file names).
-
-**Title block, the same on every document and form:** title, document number (`<PN>` or
-`<PN>-A<nn>`), rev, assembly name and number, status, date, approval, design source (the top
-assembly's CAD milestone). Short values only. Every appendix's title says what
-it is ("A04 Build traveller (one per unit)"), not only its number. The design source in each
-title block is the top-level assembly only (e.g. its Fusion milestone `<PN> rev <X>`), not
-every part. Sources (instruction steps,
-pictures, BOM data, CAD exports) live in `02_design/`, and the document is generated from them;
-people read the generated files.
-
-**BOM columns (A01):** ref (the callout in the instruction), PN, rev (custom parts), description,
-category (`Custom (part)`, `Custom (assembly)` or `OTS`), qty, unit in capitals (`EA`), and for
-OTS parts: manufacturer, MPN, supplier, supplier SKU, link, unit price, currency, price in CAD,
-price date. One BOM per assembly; ordering data is copied into each project.
-
-**Forms (A04, A05)** are made for the person filling them in and for an agent helping them:
-- Each form comes as a PDF to print and as a CSV with the same rows, for an agent or a
-  spreadsheet; the filled copy goes in the build record `builds/B00n/` (B001 = first build).
-- Every row has pass or fail, initials, date, comments and an NC number. Each form says what to
-  do on a fail: mark it, write what was seen, stop work on that unit or part, tell the quality
-  lead, who raises an NC.
-- **Build traveller (A04), one per unit:** the serial number as `<PN>-` and a blank the builder
-  fills in, the build number (with a note on what it is), what it was built from (git commit
-  and CAD version, blanks the builder copies from the title block and `git log`), assembler
-  and date; a row per step
-  check, final check and test (with the test's one-line brief); a build-complete signature.
-  Before the sign-off, a free **Notes and photos** section: any length of text, and the file
-  names of photos kept with the traveller.
-  Release is recorded separately after the tests (SOP-007).
-- **Incoming inspection record (A05), one per delivery:** received date, order or supplier,
-  inspector; one row per Class A part with its check, how many to check and quantity received,
-  so a whole delivery is signed in one go. Incoming inspection does not go on the traveller.
-- Print forms with many columns landscape.
+An assembly instruction a builder can follow from the pictures: written from the BOM, drawn
+from the CAD model, and checked against that model before anyone builds from it. It carries
+the assembly's part number and revision.
 
 ## Style: pictures first, little text
 
@@ -89,7 +28,7 @@ orientation check).
    | H | Hardware | screws, nuts, washers, standoffs, heat-set inserts |
    | W | Wires, as built and ready to fit | Qwiic cable, harness W3 |
 
-   The callout goes in the `refdes` column of `bom.csv`, and the same callout is used in the
+   The callout goes in the `ref` column of `bom.csv`, and the same callout is used in the
    parts gallery, every step, and every picture. The PN stays on the BOM; the steps use only
    the callout.
 2. **Hardware labels** give the size, the length and the head: `M2×5 pan`, `M4×10 flat`,
@@ -163,8 +102,7 @@ failure:
 3. **Tool access.** At every screw and insert, place a temporary tool envelope along its axis,
    at the depth where the fastener is fully home. It must not hit anything already fitted, and
    a heated part of a tool must stay at least 2 mm from plastic. Use the real tool's measured
-   size, kept with the tool in the lab repository's `equipment.csv` (design-for-x skill, Tool
-   access). Where a tool is not measured, use these defaults and report the result as
+   size, kept with the tool in the equipment list (design-for-x skill, Tool access). Where a tool is not measured, use these defaults and report the result as
    unconfirmed: screwdriver shaft Ø4 × 100 mm, handle Ø25; insert iron: tip Ø6 reaching 19 mm
    beyond the heater, heater Ø12 above it.
 4. **Connectors and openings.** Place a mating-plug envelope in front of every connector, and
@@ -185,15 +123,89 @@ build is still the final check, and what it finds goes in the build record.
 1. Someone who did not write it builds a unit from it, or walks through it step by step
    against the CAD model.
 2. Fix every step they had to ask about.
-3. The instruction is approved with the BOM at G2 (SOP-004), or through an ECO after G2.
+3. The instruction is approved together with the BOM it was written from.
 
 ## When the design changes
 
 The instruction carries the assembly's revision. A change to the assembly's BOM or build
-order updates the instruction, its callouts and its pictures in the same PR (SOP-001).
+order updates the instruction, its callouts and its pictures in the same change.
+
+## Using this with minimalQMS
+
+Skip this section if your project does not use
+[minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook). Everything above stands
+without it.
+
+Carries out SOP-006 for every in-house assembly (`PPP-A-NNNN`). The form is SOP-006-A04. The
+instruction is approved with the BOM at G2 (SOP-004), or through a change request after release
+(SOP-001); a change to the BOM or the build order updates it in the same pull request.
+
+The assembly instruction is the build document: one controlled document carrying the
+assembly's PN and revision, with numbered appendices as separate files, all flat in
+`03_build_package/`:
+
+| File | Contents |
+|---|---|
+| `<PN>_assembly_instructions_rev_<X>.pdf` | The assembly instruction |
+| `<PN>-A01_bom_rev_<X>.csv` | Bill of materials for the purchaser (see BOM columns below) |
+| `<PN>-A02_make_files_rev_<X>.zip` | Files to make the custom parts: STL for printed parts, drawings, Gerbers for PCBs |
+| `<PN>-A03_test_rev_<X>.pdf` | What to check: incoming, in-process and final checks; each test with a one-line brief, then in full; analyses |
+| `<PN>-A04_traveller_rev_<X>.pdf` and `.csv` | Build traveller, one per unit |
+| `<PN>-A05_incoming_rev_<X>.pdf` and `.csv` | Incoming inspection record, one per delivery |
+| `<PN>-A06_software_rev_<X>.zip` | Released software or firmware, once it has passed its tests (not frozen at G2) |
+
+Add further appendices (A07 …) only when a product needs them.
+
+**File names** carry the revision, and once released the release date: drafts are
+`<PN>-A01_bom_rev_A.csv`; released files (and the files inside A02) are
+`<PN>-A01_bom_rev_A_261126.csv` (YYMMDD, no time: a revision does not change twice in a day).
+
+**One revision for the whole document.** The appendices share the build document's revision
+and date. Any change to any appendix (a BOM line, a make file, a check, the traveller)
+changes the whole document: the date (and, after release, the revision letter) changes on the
+instruction and on every appendix together, in the same PR (SOP-001), even when the
+instruction's own text did not change. Before release, while the first units are built from
+the approved design, fixes keep the letter (SOP-002 section 5).
+
+**Status** in the title block is `Draft`, `Approved for build` (after G2) or `Released` (at
+G3, with the date in the file names).
+
+**Title block, the same on every document and form:** title, document number (`<PN>` or
+`<PN>-A<nn>`), rev, assembly name and number, status, date, approval, design source (the top
+assembly's CAD milestone). Short values only. Every appendix's title says what
+it is ("A04 Build traveller (one per unit)"), not only its number. The design source in each
+title block is the top-level assembly only (e.g. its Fusion milestone `<PN> rev <X>`), not
+every part. Sources (instruction steps,
+pictures, BOM data, CAD exports) live in `02_design/`, and the document is generated from them;
+people read the generated files.
+
+**BOM (A01):** one BOM per assembly. Its source is `bom.csv`, with the columns of SOP-002 section 9
+(`ref` is the callout in the instruction); A01 is the same lines written for the person who
+orders.
+
+**Forms (A04, A05)** are made for the person filling them in and for an agent helping them:
+- Each form comes as a PDF to print and as a CSV with the same rows, for an agent or a
+  spreadsheet; the filled copy goes in the build record `builds/B00n/` (B001 = first build).
+- Every row has pass or fail, initials, date, comments and an NC number. Each form says what to
+  do on a fail: mark it, write what was seen, stop work on that unit or part, tell the quality
+  lead, who raises an NC.
+- **Build traveller (A04), one per unit:** the serial number as `<PN>-` and a blank the builder
+  fills in, the build number (with a note on what it is), what it was built from (git commit
+  and CAD version, blanks the builder copies from the title block and `git log`), assembler
+  and date; a row per step
+  check, final check and test (with the test's one-line brief); a build-complete signature.
+  Before the sign-off, a free **Notes and photos** section: any length of text, and the file
+  names of photos kept with the traveller.
+  Release is recorded separately after the tests (SOP-007).
+- **Incoming inspection record (A05), one per delivery:** received date, order or supplier,
+  inspector; one row per Class A part with its check, how many to check and quantity received,
+  so a whole delivery is signed in one go. Incoming inspection does not go on the traveller.
+- Print forms with many columns landscape.
+
+Neither this skill nor an organization add-on may contradict an SOP.
 
 ## Organization add-on
 
 If the private playbook is cloned beside this repo, also read
 `minimal-qms-playbook-private/skills/assembly-instructions/assembly-instructions-private-addon.md`.
-Where it conflicts with this file, the add-on applies. Neither may conflict with an SOP.
+Where it conflicts with this file, the add-on applies.
