@@ -1,6 +1,6 @@
 ---
 name: kicad-design
-description: Design schematics and PCBs in KiCad when the designer is not an electrical engineer, so every component maps to a part number, the circuit comes from datasheets and reference designs, the board passes the fabricator's rules and a pre-fab audit, and a release has its fabrication and assembly outputs and BOM. Use when planning, creating, reviewing or changing a KiCad design, or when a board is being released or ordered.
+description: Design schematics and PCBs in KiCad when the designer is not an electrical engineer, so every component maps to a part number, the circuit comes from datasheets and reference designs, the schematic reads clearly, the layout is placed and routed the way a person would, the board passes the fabricator's rules and a pre-fab audit, and a release has its fabrication and assembly outputs and BOM. Use when planning, creating, reviewing or changing a KiCad design, or when a board is being released or ordered.
 metadata:
   rev: A
   status: draft
@@ -87,6 +87,23 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    point on each rail and on key signals.
 7. Fill in the title block: board name, PN, revision letter and date.
 
+**A schematic is read by people, so draw it to be read.** Correct but unreadable is not done.
+
+8. One sheet per function (power, microcontroller, each interface or driver) once a board
+   has more than about 20 parts. Inside a sheet, signals flow left to right (inputs and
+   connectors left, outputs right), higher voltages at the top, ground at the bottom.
+9. Draw each IC's support parts next to the pin they serve: decoupling capacitors beside the
+   supply pin, pull-ups beside the line, the crystal beside its pins. Keep each circuit block
+   as it appears in the datasheet's application figure.
+10. Power and ground as power symbols pointing up and down, never as long wires. Net labels
+    instead of wires that cross the sheet. No four-way junctions (offset them into two
+    T-junctions). No wire running through a pin or across a symbol.
+11. Every symbol on the same grid, text the same size and readable, nothing overlapping. Value
+    and key rating beside each part (e.g. `10uF 25V`). A short text note where a value was
+    calculated (e.g. the divider that sets a regulator's output).
+12. Agents: export the schematic PDF (`kicad-cli sch export pdf`) and look at every page before
+    asking for review. Fix overlaps, crossing wires and stray labels first.
+
 ## 4. Layout
 
 1. Take the board outline and mounting holes from the mechanical CAD, not by eye. Export the
@@ -98,13 +115,56 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 3. Comfortable values for a non-dense 2-layer board, well inside common fabricators' limits:
    signal track 0.25 mm, clearance 0.2 mm, via 0.6 mm pad with 0.3 mm drill, copper 0.5 mm
    from the board edge. Size power tracks from the current with KiCad's calculator
-   (IPC-2221, 10 °C rise, external layer), never under 0.5 mm.
-4. Place first, route second: connectors at the edge, decoupling capacitors beside their pins
-   on the same side, crystals beside their IC with short tracks, hot parts away from sensors.
-5. Ground pour on both layers, stitched with vias. Route no signal across a gap in the ground
-   pour.
-6. Silkscreen: every reference designator, pin 1, connector pin names and polarity, and the PN
-   and revision (e.g. `PRX-0002 rev B`). Text at least 1.0 mm high, lines at least 0.15 mm.
+   (IPC-2221, 10 °C rise, external layer), never under 0.5 mm except where it narrows into a
+   smaller pad.
+**Placement** decides most of how good the routing can be. Finish it, and have it looked at,
+before routing.
+
+4. Fixed things first: mounting holes, connectors and anything that mates with the mechanical
+   design never move to make routing easier. Connectors at the board edge.
+5. Group parts by function in the same blocks as the schematic: power entry, regulators,
+   microcontroller, each driver or interface. Within a block, place the main IC, then its
+   support parts around it in the order the datasheet's layout example shows.
+6. Decoupling capacitors on the same side as their IC, as close to the supply pin as they
+   fit, with nothing routed between pin and capacitor. Crystals beside their IC with short,
+   equal tracks. Keep the high-current loop of a switching regulator (input capacitor, switch,
+   inductor, output capacitor) as small as the datasheet shows. Switching parts and hot parts
+   away from sensors and analogue inputs.
+7. Align parts in rows and columns, rotated the same way where they do the same job (all
+   resistors of a bank parallel, polarized parts all facing the same way). Repeated channels
+   are placed identically. Leave room to route between blocks before packing tight.
+
+**Routing.** DRC-clean is the minimum, not the standard.
+
+8. Route in this order: power and ground, then sensitive and fast signals, then the rest.
+9. Straight runs joined by 45-degree bends; no other angles, no acute corners, no tracks that
+   double back, no stair-step jogs. Each track as short and direct as it can be with as few
+   bends as possible.
+10. On a 2-layer board, prefer one direction per layer (e.g. top mostly horizontal, bottom
+    mostly vertical) and change layer only where needed. Every via changes layer; a via with
+    tracks on one layer only is a mistake.
+11. A track leaves a pad straight out, in line with the pad's long axis, before it bends. A
+    power track is at least as wide as the pad it leaves where the pad allows.
+12. Widths by job, not by the fab minimum: one width for signals, one for each power current.
+    Do not mix widths along a net without a reason.
+13. Ground pour on both layers, stitched with vias around the edge and near ICs. Route no signal
+    across a gap in the ground pour; no long thin slivers of pour.
+14. Silkscreen: every reference designator beside its part, all reading the same way (at most
+    two orientations), clear of pads and vias; pin 1, connector pin names and polarity; the PN
+    and revision (e.g. `PRX-0002 rev B`). Text at least 1.0 mm high, lines at least 0.15 mm.
+
+**Agents check their own layout before showing it.**
+
+15. Run [pcb_route_audit.py](pcb_route_audit.py) on the board. It reports off-angle tracks,
+    acute corners, tracks that double back, short jogs, redundant vertices, vias that change no
+    layer and thin power tracks. Fix every flag or give the reason it stays.
+16. Look at it: export each copper layer with the outline (`kicad-cli pcb export pdf
+    --mode-separate --layers F.Cu,B.Cu --common-layers Edge.Cuts`) before the pours are filled,
+    and the 3D top and bottom (`kicad-cli pcb render --side top`). Judge it as a person would:
+    tidy, direct, grouped. If it looks wrong, it is wrong, even with a clean DRC.
+17. A board an agent cannot route cleanly is routed by a person, with the agent placing parts,
+    setting rules and net classes, and auditing the result. Say so instead of handing over
+    messy routing.
 
 ## 5. Pre-fab audit
 
@@ -116,7 +176,8 @@ Before every review and before ordering. The agent writes the report; the human 
    the wrong rail, strap pins, regulator feedback dividers (recompute the output with the
    datasheet formula for the exact part variant), missing pull-ups, crystal load capacitors,
    connector pinouts against the mating part, polarity of diodes, LEDs and electrolytics.
-3. Check the layout from the file: unrouted nets, power nets left in the Default net class,
+3. Check the layout from the file: the routing audit and renders (Layout steps 15 and 16),
+   unrouted nets, power nets left in the Default net class,
    stale zones (refill and compare), decoupling distance, keep-outs.
 4. Confirm every suspicion against the datasheet or the evaluation board's schematic before
    reporting it.
