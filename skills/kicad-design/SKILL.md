@@ -85,7 +85,10 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    leave an input floating). Pull-ups on open-drain lines such as I2C, once per bus.
 6. At power entry: a fuse or polyfuse, reverse-polarity protection and a power LED. A test
    point on each rail and on key signals.
-7. Fill in the title block: board name, PN, revision letter and date.
+7. Fill in the title blocks (schematic and board): board name, PN, revision letter, date and
+   status. Write the status in a comment field as the text variable `${STATUS}`, defined as
+   `Draft` in the project's text variables, so an export sets it (`-D STATUS=...`) without
+   changing the design.
 
 **A schematic is read by people, so draw it to be read.** Correct but unreadable is not done.
 
@@ -186,16 +189,27 @@ Before every review and before ordering. The agent writes the report; the human 
 
 ## 6. Releasing a board
 
-1. Confirm the change is approved. Releasing is not approval.
+1. Export the outputs before the design review, so the reviewer sees the actual files. Order
+   nothing until the design is approved: exporting is not approval.
 2. Run the checks and save the reports:
    - `kicad-cli sch erc --output erc.rpt <project>.kicad_sch`
    - `kicad-cli pcb drc --output drc.rpt <project>.kicad_pcb`
-3. Create an output folder named by the board's PN and revision, and export into it:
+3. Save the project in version control (e.g. a git commit) and note the version; export from
+   that version only. Create an output folder named by the board's PN, revision and a short
+   name, and export into it:
    - Gerbers and drill files (`kicad-cli pcb export gerbers`, `kicad-cli pcb export drill`);
    - pick-and-place file (`kicad-cli pcb export pos`) for assembled boards;
    - BOM with PN, quantity and reference designators (`kicad-cli sch export bom`);
    - schematic PDF (`kicad-cli sch export pdf`) and STEP (`kicad-cli pcb export step`);
+   - an assembly drawing where any part is fitted by hand (e.g. through-hole parts the
+     assembler leaves off): a PDF of the fabrication and silkscreen layers with the outline,
+     reference designators and title block (`kicad-cli pcb export pdf --mode-single
+     --include-border-title --layers F.Fab,F.SilkS,Edge.Cuts`, and the bottom with
+     `B.Fab,B.SilkS,Edge.Cuts --mirror` if parts are fitted there). Check that every
+     hand-fitted part shows its reference and its pin 1 or polarity;
    - the ERC and DRC reports and the pre-fab audit.
+
+   Set the title-block status on each PDF export (`-D STATUS=...`).
 4. Apply any fabricator-specific changes (component rotation offsets, BOM column names) only to
    the exported files, never to the native footprints.
 5. Never overwrite a released output folder. A new revision gets a new folder.
@@ -215,22 +229,93 @@ Skip this section if your project does not use
 [minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook). Everything above stands
 without it.
 
-Carries out SOP-002 (part numbers, revisions) and SOP-004 (build package) for boards. Not yet
-used on a project: check each step against `minimal-qms-rulebook` `docs/INTERFACES.md` on first
-use.
+Carries out SOP-002 (part numbers, revisions, lifecycle) and SOP-004 (build package) for
+boards. Not yet used on a project: check each step against `minimal-qms-rulebook`
+`docs/INTERFACES.md` on first use.
+
+A git commit of the KiCad project plays the part a CAD version plays elsewhere (e.g. a Fusion
+version): a revision letter points to one commit. Merge pull requests with a merge commit, not
+squash or rebase, so a recorded commit stays in `main`'s history.
 - **Requirements** (section 1) are drafted with the product's other design inputs, for the
   same review.
-- **Approval** before release is an SOP-003 review, or a change request (SOP-001) after release.
-  The pre-fab audit goes into the review package.
-- **Names and places:** the outputs are make files of the build document (appendix A02), named
-  as INTERFACES "Release file names" says; if the team has changed the names there, use those.
+- **Names and places:** the outputs are make files of the build document (appendix A02), in
+  `02_design/build_document/make_files/<PN>_rev<X>_<short-name>/` with the bare PCB's PN, e.g.
+  `PRX-0002_revB_driver-pcb/`. Files a person opens are named `<PN>_<short-name>_rev_<X>.<ext>`
+  (e.g. `PRX-0002_driver-pcb-schematic_rev_B.pdf`); fabrication files (Gerbers, drill,
+  placement, BOM) keep the names KiCad or the fabricator's tool gives them. These
+  are the defaults in INTERFACES "Release file names"; if the team has changed them there,
+  use those.
+- **Title-block status** (section 3, step 7): `Draft`, `Approved for build, <approval
+  reference>` or `Released <YYYY-MM-DD>` (SOP-002 section 5).
 - **BOM:** write the board's lines into the assembly's `bom.csv`, with the reference designators.
   The bare PCB is a custom part made by a fabricator; the assembled board is an assembly.
-- **Design source:** record the KiCad project and its tag as the design source, e.g.
-  `KiCad: electronics/driver/driver.kicad_pro (tag PRX-0002-revB)`.
-- Commit the outputs and the BOM together, in one pull request (SOP-001). After it is merged,
-  tag the merge commit with the name in the design source.
+- **Design source** in the build document's title block and the A02 README: the KiCad project
+  and its commit, e.g. `KiCad: electronics/driver/driver.kicad_pro (commit 3f4d781)`; from G3,
+  its tag (`tag PRX-0002-revB`).
 - **Ordering** follows the purchasing skill. **Bring-up results** go on the build's traveller.
+
+### Adopting an existing KiCad project
+
+For a board that already exists and is being brought under minimalQMS so it can be rebuilt
+(SOP-004 section 7a). The aim is a package the board can be rebuilt from, not a better board.
+
+1. **Freeze what was found.** Before any edit, record in `02_design/as_found/` (e.g. a line
+   in its version list) the commit that holds the KiCad project exactly as found: project,
+   schematic, board, libraries and library tables, committed first if they are not yet in
+   git. Copy the fabrication outputs the boards were made from (Gerbers, BOM, placement file,
+   the fabricator's order files) into `02_design/as_found/` unchanged, and never edit them.
+2. **Inventory the board against the built boards** in the as-found inventory
+   (`02_design/as_found/inventory.csv`): every component in the schematic and on the boards.
+   Each hand rework on a built board (bodge wire, cut track, changed value, part added or left
+   off) is a line of its own (`in_cad: wrong`, the rework in `notes`), with the decision on
+   which is right (SOP-004 section 7a). A rework the board cannot work without is carried
+   into the design.
+3. **Then bring the project to this skill's standard where a rebuild needs it,** one commit at
+   a time: libraries in the project folder (section 2, step 5), a `PN` field on every symbol
+   (section 3, step 2), the title blocks (section 3, step 7).
+4. **Do not improve the board** while doing this: no re-routing, redrawing or part swaps.
+   Change only what the board cannot be rebuilt without (a part no longer sold, a rework from
+   step 2), and note the rest, including what ERC, DRC and the pre-fab audit find, as future
+   improvements (SOP-004 section 11).
+5. **Check:** where as-found Gerbers exist, those exported from the adopted project match them
+   layer by layer (e.g. in KiCad's GerbView), apart from the recorded changes; and the BOM read
+   from the schematic has every inventory line that ends as a BOM line.
+
+### Approval and release
+
+A board is approved for build at G2 and released at G3, once units built from it pass their
+tests (SOP-002 section 5); after that, a change goes through an ECR and a new revision. The
+only tag is the one at G3.
+
+Before the review:
+1. Run the pre-fab audit (section 5). The title blocks carry the letter the approval will give.
+2. Commit the KiCad project and export the outputs from that commit (section 6) with
+   `-D STATUS=Draft`. Add the KiCad project as a zip (project, schematic, board, project
+   libraries and library tables) as the backup of the CAD. All of it goes into the build
+   document's make-files appendix, `03_build_package/<assembly PN>-A02_make_files_rev_<X>.zip`,
+   with a README that lists each file and the commit it came from.
+3. Put the outputs, the BOM and the pre-fab audit in the review package (SOP-003). The
+   approver opens them.
+
+After the G2 approval (approval is not release):
+4. Check that no KiCad file has changed since the exported commit (`git diff <commit> --
+   <project folder>` is empty). If one has, re-export and bring it back to the approver.
+5. Re-export the PDFs with `-D STATUS="Approved for build, <approval reference>"`, record the
+   commit in the A02 README and the design source, and merge to `main`. Do not tag. Boards
+   may now be ordered.
+
+While building and testing (before release):
+6. A fix found in a build is a pull request approved by the approver, with the reason in the
+   PR and on the traveller of the build that found it. It keeps the revision letter: re-export
+   into the same output folder (git keeps the earlier files) and record the new commit in the
+   A02 README and the design source. Each build records the commit its boards were made from.
+
+At release (G3; or an ECO after release):
+7. Check again that the outputs come from the latest commit of the KiCad project, re-export the
+   PDFs with `-D STATUS="Released <YYYY-MM-DD>"`, set the build document's status to Released
+   with the date (released file names gain `_YYMMDD`) and commit. After the merge, tag the
+   merge commit `<PN>-rev<X>` with a GitHub Release (SOP-002 section 5). From then on the
+   output folder is never changed; a change is a new revision in a new folder.
 
 Neither this skill nor an organization add-on may contradict an SOP.
 
