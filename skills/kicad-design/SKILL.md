@@ -53,7 +53,8 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    to about 1 nF, X7R above, rated at least twice the rail voltage.
 3. Footprints and symbols, in this order: KiCad's own libraries; the manufacturer's or
    distributor's CAD download; drawn from the datasheet's recommended land pattern (IPC-7351
-   nominal where the datasheet gives none). Never guess a pinout or a pad size.
+   nominal where the datasheet gives none). Never guess a pinout or a pad size. A symbol or
+   footprint drawn for the project follows the KiCad Library Convention (KLC).
 4. Check every footprint that is not from KiCad's libraries: pin numbers match the datasheet
    pinout; the package family matches (QFN is not LQFP; a bottom-view drawing is mirrored); it
    has a courtyard at least 0.25 mm clear of pads and body, a fab outline, a pin-1 marker, and
@@ -84,7 +85,7 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    enable, reset and boot/strap pins, and unused pins (tie off as the datasheet says; never
    leave an input floating). Pull-ups on open-drain lines such as I2C, once per bus.
 6. At power entry: a fuse or polyfuse, reverse-polarity protection and a power LED. A test
-   point on each rail and on key signals.
+   point on each rail and on key signals. Steps 13 to 24 add to this.
 7. Fill in the title blocks (schematic and board): board name, PN, revision letter, date and
    status. Write the status in a comment field as the text variable `${STATUS}`, defined as
    `Draft` in the project's text variables, so an export sets it (`-D STATUS=...`) without
@@ -107,6 +108,57 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 12. Agents: export the schematic PDF (`kicad-cli sch export pdf`) and look at every page before
     asking for review. Fix overlaps, crossing wires and stray labels first.
 
+**Protection and fail-safe.** The board survives a wrong plug, a static shock, a shorted cable
+and a crashed program. What is inside a bought module is the module's business; these rules
+are for what the board adds around it.
+
+13. Every signal that leaves the board on a connector has a series resistor between the
+    connector and the chip, sized from the chip's datasheet or the calculation in the clamp
+    maker's application note. Where a person plugs or touches the connector, add an ESD
+    protection diode rated to IEC 61000-4-2 (level 4: 8 kV contact, 15 kV air), between the
+    connector and the resistor, as close to the connector as it fits, with a short path to
+    ground. Its working voltage is at or above the signal's.
+14. Every switched load is off by default in hardware. The control line of each transistor,
+    driver or relay has a pull resistor to its off state (for a MOSFET, tens of kΩ from gate
+    to source), so the load stays off with the microcontroller unpowered, in reset or not
+    yet programmed. Do not drive a load from a pin the microcontroller's datasheet says is
+    driven or pulsed at start-up (boot and strap pins). Firmware never makes a board safe; it
+    only turns things on.
+15. Power that leaves the board to a load goes through a current-limited switch (an eFuse, or
+    a load switch with a current limit) set just above the load's largest current, so a
+    shorted cable or load switches off that output and not the board. A module with its own
+    current limit (e.g. a motor driver) counts.
+16. A TVS diode across the power input, after the fuse. Its working (stand-off) voltage is at
+    or above the highest normal supply voltage, and its clamping voltage is below the lowest
+    absolute maximum rating of the parts it feeds.
+17. No part runs at its rating. Keep to these shares of the datasheet rating (NASA
+    PD-ED-1201), at the worst case the board can see: capacitors 60 % of rated voltage
+    (Parts step 2 is stricter; it applies), resistors 60 % of rated power, diodes and
+    transistors 75 % of rated voltage and 50 % of rated power, connectors and relays 50 % of
+    rated current. The pre-fab audit lists every part in a power path with its stress and
+    its rating.
+
+**Design for bring-up and rework.** A first board is powered up in stages, and a fault on it
+can be found with a multimeter and fixed with a soldering iron.
+
+18. Between each regulator's output and what it feeds: an open solder jumper, closed by hand
+    once the rail measures right, or a 0 Ω link left unfitted on the first build. Either
+    carries the rail's full current. No chip sees a rail that has not been measured.
+19. An LED on every rail, not only the input, so a missing rail is seen without a meter.
+20. Test pads, labelled with the net name on the silkscreen: every rail; ground at least
+    twice, far apart, one of them a loop or post that a probe's ground clip holds on to;
+    every signal that leaves the board; programming, debug and serial lines.
+21. A manual override for each switched output: a pad or two-pin header on the control line,
+    on the load's side of a series resistor from the microcontroller pin, so the output can
+    be held on or off by hand with no firmware running.
+22. Read the assembler's requirements page before layout and add what it asks for: fiducials
+    (KiCad's `Mechanical:Fiducial`), tooling holes, edge rails, clearance from the board edge.
+23. Where a part comes in several packages, choose one whose leads are visible (SOIC, TSSOP,
+    SOT-23, pitch 0.65 mm or more) over a leadless one (QFN, DFN, BGA): it can be probed,
+    inspected by eye and resoldered with an iron. Prefer through-hole connectors.
+24. Write the bring-up plan (section 7, step 2) with the schematic. A step in it that cannot
+    be done on this board (nothing to measure at, no way to isolate) is a missing feature.
+
 ## 4. Layout
 
 1. Take the board outline and mounting holes from the mechanical CAD, not by eye. Export the
@@ -119,7 +171,11 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    signal track 0.25 mm, clearance 0.2 mm, via 0.6 mm pad with 0.3 mm drill, copper 0.5 mm
    from the board edge. Size power tracks from the current with KiCad's calculator
    (IPC-2221, 10 °C rise, external layer), never under 0.5 mm except where it narrows into a
-   smaller pad.
+   smaller pad. IPC-2152 is the newer standard for track current; the calculator uses the
+   older IPC-2221 formula, generally the more cautious of the two. IPC-2221 also sets the
+   spacing between conductors by voltage: for a net above the logic rails (e.g. 24 V or
+   48 V), take its clearance from the calculator's Electrical Spacing table, not from the
+   comfortable value.
 **Placement** decides most of how good the routing can be. Finish it, and have it looked at,
 before routing.
 
@@ -179,6 +235,9 @@ Before every review and before ordering. The agent writes the report; the human 
    the wrong rail, strap pins, regulator feedback dividers (recompute the output with the
    datasheet formula for the exact part variant), missing pull-ups, crystal load capacitors,
    connector pinouts against the mating part, polarity of diodes, LEDs and electrolytics.
+   Then Schematic steps 13 to 23, one by one: each line that leaves the board, each switched
+   load's state with the microcontroller in reset, each power-path part's stress against
+   its rating.
 3. Check the layout from the file: the routing audit and renders (Layout steps 15 and 16),
    unrouted nets, power nets left in the Default net class,
    stale zones (refill and compare), decoupling distance, keep-outs.
@@ -207,7 +266,7 @@ Before every review and before ordering. The agent writes the report; the human 
      --include-border-title --layers F.Fab,F.SilkS,Edge.Cuts`, and the bottom with
      `B.Fab,B.SilkS,Edge.Cuts --mirror` if parts are fitted there). Check that every
      hand-fitted part shows its reference and its pin 1 or polarity;
-   - the ERC and DRC reports and the pre-fab audit.
+   - the ERC and DRC reports, the pre-fab audit and the bring-up plan (section 7, step 2).
 
    Set the title-block status on each PDF export (`-D STATUS=...`).
 4. Apply any fabricator-specific changes (component rotation offsets, BOM column names) only to
@@ -219,9 +278,63 @@ Before every review and before ordering. The agent writes the report; the human 
 1. Upload the Gerbers, BOM and placement file to the fabricator and check its placement
    preview part by part: rotation and pin 1 of every IC and polarized part. Correct rotations
    in the exported files (Releasing, step 4). Stop at the quote; a person places the order.
-2. First power-up on a bench supply with the current limit just above the expected draw and
-   modules unplugged: check each rail at its test point, then plug modules in one at a time.
-   Record what was found; a fix goes into the design before the next build.
+2. **The bring-up plan** is written with the design and reviewed with it. One line per step:
+   what to do, where to measure (the test pad), the expected value with its tolerance, and
+   what a wrong reading points to. In this order:
+   - before power: look at every joint and every polarized part (hand-soldered joints are
+     judged against IPC-A-610 class 2; NASA's workmanship pictorial reference shows good and
+     bad joints for free); measure the resistance from each rail to ground;
+   - input only: rail jumpers open, modules and loads unplugged, a bench supply with its
+     current limit just above the expected draw. Check the input rail after the protection;
+   - each regulator in turn: measure its output at the test pad, then close its jumper and
+     note the current drawn;
+   - switched outputs: each is off with the microcontroller unprogrammed and held in reset;
+     then operate each by its manual override; then program the board and operate each from
+     firmware;
+   - modules and off-board loads plugged in one at a time, with the power off while plugging.
+3. Carry out the plan and record every reading. Stop at the first wrong one and find the cause
+   before going on. A fix goes into the design before the next build.
+
+## Sources
+
+Read on 2026-12-08 unless noted. Numbers above come from these; rules without a number are
+house practice. Standards that are sold (IPC, IEC) are cited by number only; their text and
+tables are not reproduced here.
+
+- Adom wiki skills (Adom Industries Inc., read 2026-12): ideas for the approach, library
+  rules, footprint checks, conventions and the pre-fab audit, rewritten in our own words.
+  "KiCad Board Audit" https://wiki.adom.inc/adom/kicad-board-audit ;
+  "kicad-library-install" https://wiki.adom.inc/adom/kicad-library-install ;
+  "PCB Footprint Creator" https://wiki.adom.inc/adom/footprint-creator ;
+  "electrical engineering" https://wiki.adom.inc/adom/electrical-engineering
+- The chosen fabricator's capabilities and assembly-requirements pages (named in the
+  organization add-on): design-rule limits, fiducials, tooling holes, edge rails.
+- Each part's datasheet and the manufacturer's reference design: every circuit value.
+- KiCad Library Convention: symbols and footprints, courtyard clearance.
+  https://klc.kicad.org/
+- KiCad PCB Calculator manual: Track Width (IPC-2221 formula) and Electrical Spacing.
+  https://docs.kicad.org/9.0/en/pcb_calculator/pcb_calculator.html
+- IPC-2221 (generic printed board design: conductor spacing by voltage, track width formula),
+  IPC-2152 (current-carrying capacity; replaced IPC-2221's conductor sizing charts in 2009),
+  IPC-7351 (land patterns), IPC-A-610 (acceptability of electronic assemblies; class 2 is
+  dedicated-service products, between general and high-performance).
+- IEC 61000-4-2 (ESD immunity test; levels as summarized in TI SLVA711 and ST AN5241).
+- NASA Preferred Reliability Practice PD-ED-1201, "EEE Parts Derating" (Goddard Space Flight
+  Center), table 1: the derating shares in Schematic step 17.
+  https://extapps.ksc.nasa.gov/Reliability/Documents/Preferred_Practices/1201.pdf
+- NASA Workmanship Standards pictorial reference (2002): photos of acceptable and
+  unacceptable solder joints. https://workmanship.nasa.gov/
+- Texas Instruments, "ESD Protection Layout Guide" (SLVA680): clamp at the connector, short
+  ground path. https://www.ti.com/lit/pdf/slva680
+- Texas Instruments SLAA530 (system-level ESD): series resistor between the clamp and the
+  chip, and how to size it. https://www.ti.com/lit/pdf/slaa530
+- Texas Instruments SLVAF66 (motor driver design): gate-to-source pull-down, tens to hundreds
+  of kΩ. https://www.ti.com/lit/pdf/slvaf66
+- Texas Instruments, "Basics of eFuses" (SLVA862). https://www.ti.com/lit/pdf/slva862
+- Littelfuse TVS diode selection (stand-off voltage at or above the circuit's peak operating
+  voltage). https://www.littelfuse.com/products/tvs-diodes
+- Texas Instruments SPRAD21 (hardware design guide): 0 Ω links or jumpers in line with supply
+  rails on prototype builds. https://www.ti.com/lit/pdf/sprad21
 
 ## Using this with minimalQMS
 
