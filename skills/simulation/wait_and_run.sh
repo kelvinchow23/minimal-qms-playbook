@@ -4,7 +4,7 @@
 # command. If the command did not finish (the <done test>, a shell condition, is false afterwards, e.g. because the
 # RAM watchdog stopped the solver), it waits for RAM again and retries, up to <attempts> times or <hours>.
 # Everything is logged to wait_and_run.log in the current folder.
-#   ./wait_and_run.sh 3000 6 5 'grep -qx DONE run/setup.log && grep -q converged run/setup.log' -- ./fluent_run.sh run base.msh case.py
+#   ./wait_and_run.sh 2600 6 5 'grep -qx DONE run/setup.log && grep -q converged run/setup.log' -- ./fluent_run.sh run base.msh case.py
 set -u
 MIN=$1; TRIES=$2; HOURS=$3; DONE=$4; shift 5
 END=$(( $(date +%s) + HOURS * 3600 ))

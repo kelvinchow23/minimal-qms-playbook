@@ -97,13 +97,16 @@ crashes their work.
    tell them when it starts, what is running and how to stop it.
 2. **Check free RAM before launching**, and size the mesh to the RAM that is free, not to the licence limit.
    Measured with Fluent 2026 R1: about 1.1–1.4 GB before any mesh is read, about 2 GB with 134,000 cells and DO
-   radiation, and peaks up to 3.5 GB. Launch only with at least 3 GB available for 90 s.
+   radiation, and peaks up to 3.5 GB. Launch with at least 2.6 GB available for 90 s. On a busy machine 3 GB may
+   never come; below about 2.5 GB a 134,000-cell run cannot finish without squeezing the person's own work.
 3. **Run a RAM watchdog** ([ram_watchdog.ps1](ram_watchdog.ps1)) for the whole run. It stops only the solver's
-   processes when free RAM falls below a limit (700 MB) and logs it. Start it before the solver; end it with
+   processes when free RAM falls below a limit (500 MB) and logs it. Start it before the solver; end it with
    `stop.flag`.
 4. **Run serial or with few cores, at below-normal priority**, so the person's own work comes first.
 5. **If the watchdog stops a run, wait and retry** ([wait_and_run.sh](wait_and_run.sh)): wait for RAM to free up,
-   then run again, a few times within a time limit. Do not lower the watchdog limit to make a run finish.
+   then run again, a few times within a time limit. Do not go below these limits to make a run finish. If the
+   RAM never frees up, ask the person whether to run a coarser mesh that fits (30,000 to 60,000 cells, about
+   1.4 GB in all), and say in the write-up that the mesh is coarse.
 6. After the runs, check no solver process is left. An orphan that will not stop is reported to the person, not
    killed again and again.
 
