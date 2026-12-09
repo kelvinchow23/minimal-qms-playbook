@@ -154,9 +154,11 @@ audit measures (`--critical`).
    limits as they are, then design to the comfortable values below, not to the limits.
 3. Comfortable values for a non-dense 2-layer board, well inside common fabricators' limits:
    signal track 0.25 mm, clearance 0.2 mm, via 0.6 mm pad with 0.3 mm drill, copper 0.5 mm
-   from the board edge. Size power tracks from the current with KiCad's calculator
-   (IPC-2221, 10 °C rise, external layer), never under 0.5 mm except where it narrows into a
-   smaller pad.
+   from the board edge. Size power tracks from the current in the intent list with KiCad's
+   calculator (IPC-2221, 10 °C rise, external layer); 0.5 mm is a comfortable floor on a
+   board with room, except where a track narrows into a smaller pad. Put each power class's
+   width in the `.kicad_dru` as a minimum (a `track_width` rule on its net class) so DRC
+   enforces it.
 
 **Placement** decides most of how good the routing can be. Finish it, and have it looked at,
 before routing.
@@ -167,7 +169,8 @@ before routing.
    microcontroller, each driver or interface. Within a block, place the main IC, then its
    support parts around it in the order the datasheet's layout example shows.
 6. Decoupling capacitors on the same side as their IC, as close to the supply pin as they
-   fit, with nothing routed between pin and capacitor. Crystals beside their IC with short,
+   fit, with nothing routed between pin and capacitor; the audit flags one more than 4 mm
+   from its pin. Crystals beside their IC with short,
    equal tracks. Keep the high-current loop of a switching regulator (input capacitor, switch,
    inductor, output capacitor) as small as the datasheet shows. Switching parts and hot parts
    away from sensors and analogue inputs.
@@ -185,8 +188,9 @@ before routing.
    - **Gates first.** A round that fails one is out, whatever its scores: DRC errors or
      unconnected items, a decoupling capacitor far from its pin, a connector that cannot take
      its plug, a part outside the mechanical outline.
-   - **Then scores**, lower is better: airwire length and crossings (placement), then vias,
-     audit flags and the worst critical-net ratio (routing).
+   - **Then scores**, lower is better: airwire length and crossings (placement), then vias
+     and track length of the test routing. Compare scores only between rounds of the same
+     board: across boards they measure how dense a board is, not how good.
    - **Stop** after two rounds in a row that improve no score by more than 10 %, or after
      6 rounds. More rounds find smaller gains, not a different kind of board.
    - Scores are stand-ins for a good board, not the thing itself. Never trade a gate for a
@@ -203,10 +207,12 @@ before routing.
 11. Route in three passes, committing and locking each before the next:
     - **Critical nets first, drawn deliberately**: power and ground, switching-regulator
       loops, crystals, analogue inputs and any pair (the noisy and sensitive groups of the
-      intent list). Draw each as short and direct as the placement allows, then measure it
-      with the audit (`--critical`): at most 1.25 times the shortest length, at most 4 bends
-      per connection, power tracks as wide as the pads they leave. Redraw until it passes,
-      then lock it. Never autoroute these.
+      intent list). Draw each as short and direct as the placement allows: a regulator's loop
+      as its datasheet layout shows, crystal tracks short and equal, power tracks at their
+      net-class width. The audit reports each one's length against the shortest possible and
+      its bends; use them to compare attempts, not as pass marks (professional boards run
+      1.2 to 1.6 times the shortest with 3 to 8 bends per connection). Lock them when done.
+      Never autoroute these.
     - **The rest with Freerouting** (its KiCad plugin), which keeps locked tracks and net
       classes. Route in groups and check each, not the whole board at once.
     - **Clean up** the autorouted tracks to the rules below: remove needless vias, straighten
@@ -214,11 +220,15 @@ before routing.
 12. Straight runs joined by 45-degree bends; no other angles, no acute corners, no tracks that
    double back, no stair-step jogs. Each track as short and direct as it can be with as few
    bends as possible.
-13. On a 2-layer board the bottom layer is a ground plane. Route on the top and use the
-    bottom only for short hops under a crossing; the audit flags bottom runs over 10 mm. A long
-    bottom track cuts the plane, and the return current of every signal above it has to go
-    around the cut. If the routing cannot stay off the bottom, the board needs 4 layers
-    (step 20). Every via changes layer; a via with tracks on one layer only is a mistake.
+13. On a 2-layer board, pour ground on both layers and keep the bottom pour unbroken under a
+    switching regulator's loop, crystals and fast signals (USB, clocks): route those on top,
+    with short hops at most. A bottom track cuts the pour, and the return current of the
+    signal above it has to go around the cut. Elsewhere bottom tracks are normal (professional
+    2-layer boards put about half their track there). Stitch the two pours together with vias.
+    Prefer 4 layers when a switching regulator shares the board with USB, Ethernet or a radio:
+    a solid inner ground plane settles return paths, which neither the agent nor the audit
+    can judge well on 2 layers. A via with tracks on one layer only, and no pour of its net,
+    is a mistake.
 14. A track leaves a pad straight out, in line with the pad's long axis, before it bends. A
     power track is at least as wide as the pad it leaves where the pad allows.
 15. Widths by job, not by the fab minimum: one width for signals, one for each power current.
@@ -233,10 +243,11 @@ before routing.
 
 18. Run [pcb_route_audit.py](pcb_route_audit.py) on the board, with `--critical` from the
     intent list and `--drc` from `kicad-cli pcb drc --format json`. It measures placement
-    (decoupling distance, airwire length and crossings), routing style (off-angle tracks,
-    acute corners, tracks that double back, jogs, redundant vertices, vias that change no
-    layer, thin power tracks, long bottom runs) and each critical net. Fix every flag or give
-    the reason it stays. Its limits are starting values, to be tuned from the board history.
+    (decoupling distance, airwire length and crossings) and routing style (off-angle tracks,
+    acute corners, tracks that double back, vias that change no layer), and reports each
+    critical net, the bottom layer's share on 2 layers, and tidy-up counts (jogs, redundant
+    vertices). Fix every flag or give the reason it stays. Its limits were checked against professional
+    open-source boards (see the script's notes).
 19. Pictures for the reviewer: export each copper layer with the outline before the pours are
     filled (`kicad-cli pcb export pdf --mode-separate --layers F.Cu,B.Cu --common-layers
     Edge.Cuts`),
@@ -310,7 +321,9 @@ conclusions, and ask it to find faults. It writes the report; the human reads it
 3. Before placing a new board, read the history for boards of a similar kind and size and
    start from the arrangement that won there.
 4. A fault or lesson that shows up on two boards becomes a rule in this skill. When the
-   history shows an audit limit is wrong, change the limit.
+   history shows an audit limit is wrong, change the limit, after running the audit on a few
+   professional open-source KiCad boards (e.g. Olimex, PSLab, Great Scott Gadgets) to check
+   that good boards pass it.
 
 The history is a set of examples, not statistics: a few boards a year cannot show a trend.
 Its most valuable lines are the bring-up faults, because no check before fabrication saw them.

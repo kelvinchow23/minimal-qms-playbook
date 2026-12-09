@@ -7,21 +7,34 @@ Reads the .kicad_pcb file only (standard library, no KiCad needed). Works on a p
 unrouted board too: the placement section needs only pads.
 
 Placement (measured from pads):
-  - decoupling: each capacitor of 1 uF or less between a net and ground, distance from its pad
-    to the nearest IC (U) pin on the same net, and whether it is on the IC's side;
+  - decoupling: each capacitor of 1 uF or less between a power net and ground, distance from its pad
+    to the nearest IC (U) pin on the same net (flagged over --decap-max), and on a 2-layer board
+    whether it is on the IC's side;
   - airwires: total length of each net's shortest connection tree (ground nets left out, the
     pour joins them) and how many of those connections cross. Lower is better; compare
     placements with these two numbers.
 Routing style:
   - off-angle segments (not 0, 45 or 90 degrees), acute corners, tracks that double back,
-    short jogs, redundant vertices, vias that change no layer;
-  - thin power tracks (power or ground nets under --power-min mm; a short neck into a pad
-    smaller than that is allowed);
-  - long bottom-layer runs (over --bottom-max mm), for boards whose bottom layer is a ground
-    plane: every bottom track should be a short hop. --bottom-max 0 turns the check off.
+    vias that change no layer (vias of a net with a pour are left out: they may join it);
+  - counted but not flagged, as tidy-up: short jogs (a short sideways step between parallel
+    runs) and redundant vertices;
+  - thin power tracks, only when --power-min is given (set it from the current the rail
+    carries; a short neck into a smaller pad is allowed);
+  - on a 2-layer board, how much track is on the bottom layer; runs over --bottom-max mm are
+    flagged only when it is given (for a board designed with a ground-plane bottom layer).
 Critical nets (power nets, plus every net matched by --critical):
-  - routed length against the shortest connection tree (--meander), bends per connection
-    (--bends) and vias.
+  - routed length against the shortest connection tree, bends per connection and vias.
+    Reported for comparing attempts on the same board; flagged only when --meander or
+    --bends is given.
+
+Calibration (2026-12-08): 11 professional KiCad boards (Olimex, PSLab, Great Scott Gadgets,
+Espressif, Framework, Antmicro) against 1,069 PCBench hobby boards. Decoupling distance
+separated them (median 2.3 mm against 3.7 mm; a typical professional board has 90 % of its
+caps within 3.4 mm). Professional boards routed longer than hobby boards (1.2-1.6 x
+shortest), bent more (3-8 per connection), used more vias, ran 0.25 mm power tracks on
+light rails and put about half their track on the bottom layer of 2-layer boards, so those
+numbers are not judged by default. Off-angle tracks, acute corners and tracks that double
+back are rare on both (under 1 per 100 corners).
 With --drc the DRC counts are added; with --log one row per run is appended to a CSV
 attempts log, so placement and routing attempts can be compared side by side.
 Exit code 0 when nothing is flagged, 1 otherwise. A flag is a thing to look at, not proof
@@ -40,7 +53,7 @@ from collections import defaultdict
 
 NUM = r"(-?[\d.]+)"
 GROUND = re.compile(r"GND|^0V$|VSS", re.I)
-POWER = re.compile(r"^(\+|-)|VCC|VDD|VIN|VBAT|VBUS|VSYS|VMOT|PWR|^V\d", re.I)
+POWER = re.compile(r"(^|/)[+-]|VCC|VDD|VIN|VBAT|VBUS|VSYS|VMOT|PWR|(^|/)V\d", re.I)
 
 
 def blocks(text, head):
@@ -162,17 +175,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("board")
     ap.add_argument("--critical", default="", help="comma list of extra critical nets; * and ? allowed")
-    ap.add_argument("--power-min", type=float, default=0.5, help="min power/ground track width, mm")
+    ap.add_argument("--power-min", type=float, default=0, help="min power/ground track width, mm (0 = off)")
     ap.add_argument("--jog", type=float, default=0.25, help="shortest piece between bends, mm")
-    ap.add_argument("--decap-max", type=float, default=3.0, help="max decoupling cap to IC pin, mm")
-    ap.add_argument("--bottom-max", type=float, default=10.0, help="max bottom-layer run, mm (0 = off)")
-    ap.add_argument("--meander", type=float, default=1.25, help="max routed/shortest length, critical nets")
-    ap.add_argument("--bends", type=float, default=4, help="max bends per connection, critical nets")
+    ap.add_argument("--decap-max", type=float, default=4.0, help="max decoupling cap to IC pin, mm")
+    ap.add_argument("--bottom-max", type=float, default=0, help="max bottom-layer run, mm (0 = off)")
+    ap.add_argument("--meander", type=float, default=0, help="max routed/shortest length, critical nets (0 = off)")
+    ap.add_argument("--bends", type=float, default=0, help="max bends per connection, critical nets (0 = off)")
     ap.add_argument("--drc", help="kicad-cli DRC report in JSON (pcb drc --format json) to add its counts")
     ap.add_argument("--log", help="CSV file to append one row of results to (attempts log)")
     ap.add_argument("--label", default="", help="name of this attempt in the log, e.g. 'B: regulator left'")
     a = ap.parse_args()
-    segs, vias, fps, n_arcs = parse(open(a.board, encoding="utf-8").read())
+    text = open(a.board, encoding="utf-8").read()
+    segs, vias, fps, n_arcs = parse(text)
+    n_cu = len(re.findall(r'\(\d+\s+"[^"]+\.Cu"\s+(?:signal|power|mixed|jumper)', text)) or 2
     pads = [p for fp in fps for p in fp["pads"] if p["net"]]
     flags = defaultdict(list)
     metrics = []
@@ -182,7 +197,7 @@ def main():
     for p in pads:
         if re.match(r"^U[A-Z_]*\d", p["ref"]):
             ic_pads[p["net"]].append(p)
-    n_decap = 0
+    decap_d = []
     for fp in fps:
         if not re.match(r"^C[A-Z_]*\d", fp["ref"]) or len(fp["pads"]) != 2:
             continue
@@ -190,18 +205,18 @@ def main():
         nets = [p["net"] for p in fp["pads"]]
         gnd = [p for p in fp["pads"] if GROUND.search(p["net"] or "")]
         sig = [p for p in fp["pads"] if p["net"] and not GROUND.search(p["net"])]
-        if f is None or f > 1.0e-6 or len(gnd) != 1 or len(sig) != 1:
+        if f is None or f > 1.0e-6 or len(gnd) != 1 or len(sig) != 1 or not POWER.search(sig[0]["net"]):
             continue
         targets = ic_pads.get(sig[0]["net"], [])
         if not targets:
             continue
-        n_decap += 1
         t = min(targets, key=lambda q: dist(q["p"], sig[0]["p"]))
         d = dist(t["p"], sig[0]["p"])
+        decap_d.append(d)
         if d > a.decap_max:
             flags["decoupling cap far from its pin"].append(
                 f'{fp["ref"]} {fp["value"]} on {sig[0]["net"]}: {d:.1f} mm from {t["ref"]}')
-        if t["layer"] != fp["layer"]:
+        if t["layer"] != fp["layer"] and n_cu == 2:
             flags["decoupling cap on the other side"].append(f'{fp["ref"]} vs {t["ref"]}')
 
     by_net = defaultdict(list)
@@ -218,8 +233,10 @@ def main():
     n_cross = sum(1 for x in range(len(airwires)) for y in range(x + 1, len(airwires))
                   if airwires[x][0] != airwires[y][0]
                   and crosses(airwires[x][1], airwires[x][2], airwires[y][1], airwires[y][2]))
-    metrics.append(f"placement: {len(fps)} footprints, airwires {total:.0f} mm, "
-                   f"{n_cross} crossings, {n_decap} decoupling caps checked")
+    decap_med = sorted(decap_d)[len(decap_d) // 2] if decap_d else 0
+    metrics.append(f"placement: {len(fps)} footprints, airwires {total:.0f} mm, {n_cross} crossings, "
+                   f"{len(decap_d)} decoupling caps (median {decap_med:.1f} mm, worst "
+                   f"{max(decap_d, default=0):.1f} mm)")
 
     # ---------------- routing style ----------------
     ends = defaultdict(list)
@@ -243,7 +260,7 @@ def main():
 
     for s in segs:
         if POWER.search(s["net"] or "") or GROUND.search(s["net"] or ""):
-            if s["w"] < a.power_min - 1e-6:
+            if a.power_min > 0 and s["w"] < a.power_min - 1e-6:
                 touching = on_pad(s["a"], s["net"]) + on_pad(s["b"], s["net"])
                 neck = s["len"] <= 1.5 and any(min(p["w"], p["h"]) < a.power_min for p in touching)
                 if not neck:
@@ -277,22 +294,35 @@ def main():
         elif ang > 179.5 and abs(si["w"] - sj["w"]) < 1e-6 and pt not in pad_pts:
             flags["redundant vertex"].append(f'{si["net"]} {layer} at {fmt(pt)}')
 
-    for s in segs:
-        if s["len"] >= a.jog:
+    # a jog is a short sideways step between two parallel runs (a Z); a short 45-degree
+    # chamfer between runs at right angles is a corner, not a jog
+    for idx, s in enumerate(segs):
+        if s["len"] >= a.jog or s["len"] < 1e-9:
             continue
-        if all(len(ends[(s["layer"], key(s[e]))]) == 2 and key(s[e]) not in via_pts
-               and key(s[e]) not in pad_pts for e in ("a", "b")):
+        nb = []
+        for e in ("a", "b"):
+            lst = ends[(s["layer"], key(s[e]))]
+            if len(lst) != 2 or key(s[e]) in via_pts or key(s[e]) in pad_pts:
+                break
+            (j, ej), = [x for x in lst if x[0] != idx] or [(None, None)]
+            if j is None or not vec(segs[j], ej):
+                break
+            nb.append(vec(segs[j], ej))
+        if len(nb) == 2 and abs(nb[0][0] * nb[1][0] + nb[0][1] * nb[1][1]) > 0.999:
             flags["short jog"].append(f'{s["net"]} {s["layer"]} {s["len"]:.2f} mm at {fmt(s["a"])}')
 
+    zone_nets = set(re.findall(r'\(zone\s*\(net\s+"([^"]*)"', text)) | set(re.findall(r'\(net_name\s+"([^"]*)"', text))
     via_count = defaultdict(int)
     for v in vias:
         via_count[v["net"]] += 1
+        if v["net"] in zone_nets:
+            continue  # may join a pour on the other layer
         here = [(lay, lst) for (lay, pt), lst in ends.items() if pt == key(v["p"]) and lst]
         layers = {lay for lay, _ in here}
         if len(layers) == 1 and sum(len(lst) for _, lst in here) >= 2:
             flags["via changes no layer"].append(f'{v["net"]} at {fmt(v["p"])} (tracks on {layers.pop()} only)')
 
-    if a.bottom_max > 0:
+    if n_cu == 2:
         bottom = [i for i, s in enumerate(segs) if s["layer"] == "B.Cu"]
         parent = {i: i for i in bottom}
 
@@ -308,9 +338,13 @@ def main():
         runs = defaultdict(list)
         for i in bottom:
             runs[find(i)].append(i)
+        all_len = sum(s["len"] for s in segs) or 1
+        bottom_len = sum(segs[i]["len"] for i in bottom)
+        metrics.append(f"bottom layer: {100 * bottom_len / all_len:.0f} % of track length, "
+                       f"{sum(1 for m in runs.values() if sum(segs[i]['len'] for i in m) > 10)} runs over 10 mm")
         for members in runs.values():
             length = sum(segs[i]["len"] for i in members)
-            if length > a.bottom_max:
+            if a.bottom_max > 0 and length > a.bottom_max:
                 s = segs[members[0]]
                 flags["long bottom-layer run"].append(f'{s["net"]} {length:.1f} mm from {fmt(s["a"])}')
 
@@ -335,10 +369,13 @@ def main():
         worst_ratio = max(worst_ratio, ratio)
         metrics.append(f"critical {net}: routed {routed[net]:.1f} mm / shortest {shortest:.1f} mm "
                        f"= {ratio:.2f}, {bpc:.1f} bends per connection, {via_count[net]} vias")
-        if ratio > a.meander:
+        if a.meander and ratio > a.meander:
             flags["critical net longer than it needs to be"].append(f"{net}: {ratio:.2f} x shortest")
-        if bpc > a.bends:
+        if a.bends and bpc > a.bends:
             flags["critical net with too many bends"].append(f"{net}: {bpc:.1f} per connection")
+
+    # cosmetic: professional boards have dozens of these, so they are counted, not flagged
+    tidy = {k: flags.pop(k) for k in ("short jog", "redundant vertex") if k in flags}
 
     drc = {}
     if a.drc:
@@ -353,12 +390,13 @@ def main():
                  "decoupling cap far from its pin", "decoupling cap on the other side",
                  "critical net longer than it needs to be", "critical net with too many bends"]
         row = dict(date=datetime.date.today().isoformat(), board=os.path.basename(a.board), label=a.label,
-                   footprints=len(fps), pads=len(pads), nets=len(by_net),
-                   airwire_mm=round(total), crossings=n_cross, segments=len(segs), vias=len(vias),
+                   copper_layers=n_cu, footprints=len(fps), pads=len(pads), nets=len(by_net),
+                   airwire_mm=round(total), crossings=n_cross, decap_median_mm=round(decap_med, 2),
+                   segments=len(segs), track_mm=round(sum(s["len"] for s in segs)), vias=len(vias),
                    worst_critical_ratio=round(worst_ratio, 2),
                    drc_errors=drc.get("drc_errors", ""), unconnected=drc.get("unconnected", ""),
                    flags_total=sum(len(v) for v in flags.values()))
-        row.update({n.replace(" ", "_"): len(flags.get(n, [])) for n in names})
+        row.update({n.replace(" ", "_"): len(flags.get(n, tidy.get(n, []))) for n in names})
         new = not os.path.exists(a.log)
         with open(a.log, "a", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(row))
@@ -371,6 +409,8 @@ def main():
           f"{len({s['net'] for s in segs})} routed nets")
     for m in metrics:
         print("  " + m)
+    if tidy:
+        print("  tidy-up, not flagged: " + ", ".join(f"{k} {len(v)}" for k, v in tidy.items()))
     if not flags:
         print("  no flags")
         return 0
