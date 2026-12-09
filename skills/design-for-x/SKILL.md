@@ -39,6 +39,28 @@ and which are impossible.
 6. **Give the part something to hold and measure from:** flat, parallel faces and a clear datum.
 7. **Prove a risky feature on a test piece first** (see Test pieces).
 
+## Simple, continuous shapes
+
+A part that is cut up more than its job needs is harder to print, weaker, and reads as a
+mistake to whoever reviews it.
+
+1. **A part is the simplest continuous shape that does its job:** a plate, a block, a column,
+   a shell. Its faces run unbroken from end to end, and adjoining faces are flush.
+2. **Every step, pad, notch or pocket has a reason that can be named:** clearance for a named
+   part, a cable path, a tool path, a fit. A feature with no reason is not there.
+3. **Remove the need before cutting for it.** Where something needs clearance, first ask
+   whether it can move (a component on a board, a cable, a connector). A change that keeps
+   the part plain is usually the cheaper one, and it is the reviewer's choice to make: offer it.
+4. **One cut for one need, along the whole face.** Do not give each hole its own pad or each
+   component its own pocket. A fastener sits in the wall or in a solid column, not on a
+   raised pad.
+5. **Before showing a part, list each feature that breaks a plain face, with its reason,** one
+   line each, and give the list with the part. Remove any feature whose line cannot be written.
+6. **What this looks like when it goes wrong:** a housing body whose four faces each carried
+   four raised pads, two rails, a channel and a cable band, where four solid corner columns
+   with one recess per face did the same job. Each cut had a reason, but each had been solved
+   by itself and none was explained, so the part looked arbitrary and was sent back.
+
 ## Design for 3D printing
 
 The default process. For filament (FDM) printers only. Resin printing behaves differently, and guides written for
@@ -128,6 +150,10 @@ and machining have.
 5. **A part cannot go in wrong.** Make it symmetric so either way works, or clearly asymmetric
    (a key, an offset hole) so only one way fits.
 6. **The fastening point is visible and reachable with the real tool** (see Tool access).
+7. **A moving part is checked through its whole movement.** A fan rotor, anything fixed to a
+   motor or fan hub, a slide, a hinged lid: nothing may enter the space it sweeps, with room
+   for run-out and wobble, and cables near it are held clear. Fitting at the position it was
+   modelled in proves nothing about the positions in between.
 
 ## Design for service
 
@@ -171,7 +197,8 @@ Record what it showed in the design notes; a change it prompts is a normal desig
 ## At the design review
 
 Show the reviewers, in one short table: each custom part's process and, where it is not
-3D printing, why; each part's insertion path and any flip; each
+3D printing, why; each feature that breaks a plain face and its reason; each moving part's
+swept space and its clearance; each part's insertion path and any flip; each
 fastener's tool and whether the tool's size was measured or assumed; the service parts and how
 each comes out; each printed part's orientation and any support; the test pieces printed and
 what they showed.
