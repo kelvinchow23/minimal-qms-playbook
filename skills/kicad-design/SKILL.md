@@ -13,7 +13,8 @@ For boards designed in KiCad. Commands use `kicad-cli` (KiCad 8 or later).
 The designer may not be an electrical engineer. The agent does the electrical reasoning, cites
 the datasheet page or reference design for every circuit decision, and puts each decision to
 the human with a recommendation. The human decides; they do not need to know the electronics
-to review it.
+to review it. The agent places and routes the whole board. The human never draws copper: they
+review fit, what plugs in where, and the pictures.
 
 ## Part numbers for a board
 
@@ -34,7 +35,8 @@ The assembled board's BOM lists the bare PCB and every component, with reference
    `kicad-cli`, never by writing S-expression text. Commit before each large change, so any
    step can be undone.
 3. Use proven tools for the heavy lifting: Freerouting for bulk routing, KiCad's zone fill,
-   DRC and calculators. Never write a router or a placer of your own.
+   DRC and calculators. Never write a routing or placement algorithm of your own: place parts
+   deliberately, block by block, and let Freerouting search the routing.
 4. Check by structured output (reports, netlists, the audit script), not by looking at
    pictures: agents read a layout from an image poorly. Pictures are for the human reviewer.
 5. Ask rather than guess. A pin, a value or a footprint that is not in the datasheet is a
@@ -67,6 +69,12 @@ Before drawing, draft the board's requirements in one pass, for one review: what
 supply voltage and current, every interface and connector, size and mounting holes (from the
 mechanical CAD), layer count (2 unless there is a reason), fabricator, and who assembles it
 (fabricator assembly by default).
+
+With the requirements, list the board's nets by intent, one line per group: voltage, maximum
+current, and whether the group is noisy (switch nodes, motor and LED drive), sensitive
+(regulator feedback, analogue inputs, crystals) or normal. Intent that is not written down
+cannot be checked: this list sets the net classes (Layout step 10) and the critical nets the
+audit measures (`--critical`).
 
 ## 2. Parts and libraries
 
@@ -169,18 +177,36 @@ before routing.
 8. Check connectors with what plugs into them: the mating plug's body, the cable and its bend,
    and room for fingers to unlatch it, in the 3D fit check. Two connectors side by side must
    both accept their plugs at once.
-9. A quick autorouter run on a copy tests the placement, not the routing: where it fails,
-   move parts, then throw that routing away. Put the placement to the human, block by block
-   with a reason for each, and get a yes before routing.
+9. **Placement rounds.** Place the board in rounds, each a different arrangement of the
+   functional blocks (where each block sits, which way it faces, which edge a connector uses).
+   Inside a block, parts follow the datasheet's layout example and do not change between
+   rounds. In each round, route everything with Freerouting as a quick test, then run the
+   audit with `--drc`, `--log` and a `--label` naming the round's idea.
+   - **Gates first.** A round that fails one is out, whatever its scores: DRC errors or
+     unconnected items, a decoupling capacitor far from its pin, a connector that cannot take
+     its plug, a part outside the mechanical outline.
+   - **Then scores**, lower is better: airwire length and crossings (placement), then vias,
+     audit flags and the worst critical-net ratio (routing).
+   - **Stop** after two rounds in a row that improve no score by more than 10 %, or after
+     6 rounds. More rounds find smaller gains, not a different kind of board.
+   - Scores are stand-ins for a good board, not the thing itself. Never trade a gate for a
+     score. When the best-scoring round looks wrong to the human, the human wins, and the
+     reason goes in the board history (section 8).
+   Put the winner to the human with its numbers, the runner-up's numbers and pictures of both,
+   and get a yes. Then route the winner properly (steps 10 and 11); the test routing is
+   thrown away.
 
 **Routing.** DRC-clean is the minimum, not the standard.
 
 10. Set net classes before routing (signal width, one class per power current) so every
     router uses them.
 11. Route in three passes, committing and locking each before the next:
-    - **Critical nets by hand**: power and ground, switching-regulator loops, crystals, analogue
-      inputs and any pair. A person routes them, or the agent draws each track deliberately and
-      runs the audit on it. Lock them. Never autoroute these.
+    - **Critical nets first, drawn deliberately**: power and ground, switching-regulator
+      loops, crystals, analogue inputs and any pair (the noisy and sensitive groups of the
+      intent list). Draw each as short and direct as the placement allows, then measure it
+      with the audit (`--critical`): at most 1.25 times the shortest length, at most 4 bends
+      per connection, power tracks as wide as the pads they leave. Redraw until it passes,
+      then lock it. Never autoroute these.
     - **The rest with Freerouting** (its KiCad plugin), which keeps locked tracks and net
       classes. Route in groups and check each, not the whole board at once.
     - **Clean up** the autorouted tracks to the rules below: remove needless vias, straighten
@@ -188,9 +214,11 @@ before routing.
 12. Straight runs joined by 45-degree bends; no other angles, no acute corners, no tracks that
    double back, no stair-step jogs. Each track as short and direct as it can be with as few
    bends as possible.
-13. On a 2-layer board, prefer one direction per layer (e.g. top mostly horizontal, bottom
-    mostly vertical) and change layer only where needed. Every via changes layer; a via with
-    tracks on one layer only is a mistake.
+13. On a 2-layer board the bottom layer is a ground plane. Route on the top and use the
+    bottom only for short hops under a crossing; the audit flags bottom runs over 10 mm. A long
+    bottom track cuts the plane, and the return current of every signal above it has to go
+    around the cut. If the routing cannot stay off the bottom, the board needs 4 layers
+    (step 20). Every via changes layer; a via with tracks on one layer only is a mistake.
 14. A track leaves a pad straight out, in line with the pad's long axis, before it bends. A
     power track is at least as wide as the pad it leaves where the pad allows.
 15. Widths by job, not by the fab minimum: one width for signals, one for each power current.
@@ -203,18 +231,24 @@ before routing.
 
 **Agents check their own layout before showing it.**
 
-18. Run [pcb_route_audit.py](pcb_route_audit.py) on the board. It reports off-angle tracks,
-    acute corners, tracks that double back, short jogs, redundant vertices, vias that change no
-    layer and thin power tracks. Fix every flag or give the reason it stays.
+18. Run [pcb_route_audit.py](pcb_route_audit.py) on the board, with `--critical` from the
+    intent list and `--drc` from `kicad-cli pcb drc --format json`. It measures placement
+    (decoupling distance, airwire length and crossings), routing style (off-angle tracks,
+    acute corners, tracks that double back, jogs, redundant vertices, vias that change no
+    layer, thin power tracks, long bottom runs) and each critical net. Fix every flag or give
+    the reason it stays. Its limits are starting values, to be tuned from the board history.
 19. Pictures for the reviewer: export each copper layer with the outline before the pours are
     filled (`kicad-cli pcb export pdf --mode-separate --layers F.Cu,B.Cu --common-layers
     Edge.Cuts`),
     and the 3D top and bottom (`kicad-cli pcb render --side top`). They go in the review
     package for the human, who judges it as a person would. If it looks wrong, it is wrong,
     even with a clean DRC.
-20. If the cleaned-up board still fails the audit, or a net needs more than two attempts, stop:
-    a person routes it, and the agent keeps placement, rules, net classes and the audit. Say
-    so instead of handing over messy routing.
+20. If no placement round passes the gates, or the winner still fails the audit after
+    cleanup, change the board, in this order: 4 layers (an inner layer as a solid ground plane
+    makes routing far easier and settles return paths, for a modest extra cost); a bigger
+    board; fewer parts on the board (more on modules). If it still fails, it goes to a layout
+    person or an electrical engineer. A reviewer who is not one is never the fallback router.
+    Say so instead of handing over messy routing.
 
 ## 5. Pre-fab audit
 
@@ -236,8 +270,8 @@ conclusions, and ask it to find faults. It writes the report; the human reads it
 5. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
    and fix, then a short "checked and correct" list so the reviewer sees what was covered.
 6. Open the report with the numbers from KiCad (DRC errors, unconnected items, parity, ERC
-   warnings, audit flags) and a requirements scorecard: each requirement from section 1, pass
-   or fail, and the evidence.
+   warnings), the audit's placement and critical-net numbers and flags, and a requirements
+   scorecard: each requirement from section 1, pass or fail, and the evidence.
 
 ## 6. Releasing a board
 
@@ -266,6 +300,21 @@ conclusions, and ask it to find faults. It writes the report; the human reads it
 3. Expect at least one fault on a first board, however clean the checks were: order a small
    batch, and treat a bodge wire as a normal result, not a failure.
 
+## 8. Learn from each board
+
+1. Keep the attempts log (`--log`) beside the KiCad project: it shows which arrangement won and
+   by how much.
+2. After bring-up, add one line to the board history (wherever the organization keeps it):
+   board, layers, size, part counts by kind (ICs, passives, connectors, modules), rounds run,
+   the winner's scores, and each fault found at bring-up with its cause.
+3. Before placing a new board, read the history for boards of a similar kind and size and
+   start from the arrangement that won there.
+4. A fault or lesson that shows up on two boards becomes a rule in this skill. When the
+   history shows an audit limit is wrong, change the limit.
+
+The history is a set of examples, not statistics: a few boards a year cannot show a trend.
+Its most valuable lines are the bring-up faults, because no check before fabrication saw them.
+
 ## Using this with minimalQMS
 
 Skip this section if your project does not use
@@ -288,6 +337,8 @@ use.
 - Commit the outputs and the BOM together, in one pull request (SOP-001). After it is merged,
   tag the merge commit with the name in the design source.
 - **Ordering** follows the purchasing skill. **Bring-up results** go on the build's traveller.
+- The **attempts log** is committed with the KiCad project; the board history line is added
+  when the build's traveller is closed.
 
 Neither this skill nor an organization add-on may contradict an SOP.
 
