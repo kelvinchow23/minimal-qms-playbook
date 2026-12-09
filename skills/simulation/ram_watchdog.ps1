@@ -2,13 +2,13 @@
 # free RAM falls below the limit, it stops the solver's processes (only those) and writes STOPPED to the log.
 # It ends when a file named stop.flag appears in the log's folder.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File ram_watchdog.ps1 -Dir <run folder> [-LimitMB 700]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File ram_watchdog.ps1 -Dir <run folder> [-LimitMB 500]
 #
 # -Pattern is a regex on process names; the default matches Ansys Fluent's processes. A process holding less than
 # -MinMB is ignored: an orphan left by an earlier run that Windows will not stop would otherwise trigger a STOPPED
 # line on every pass.
 param([string]$Dir = (Get-Location).Path,
-      [int]$LimitMB = 700,
+      [int]$LimitMB = 500,
       [int]$MinMB = 20,
       [int]$Seconds = 3,
       [string]$Pattern = '^(fluent|cx\d+|fl\d+|fl_mpi\d+|fluent_mpi.*|mpiexec|smpd|hydra_pmi_proxy)$')
