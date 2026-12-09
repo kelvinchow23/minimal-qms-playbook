@@ -168,7 +168,25 @@ before routing.
 
 ## 5. Pre-fab audit
 
-Before every review and before ordering. The agent writes the report; the human reads it.
+**Mandatory, and independent.** No board goes to an approval review, is released or is ordered
+without it. The designer's own checks do not count: a designer does not see their own
+mistakes, and ERC, DRC and the routing audit pass boards that cannot be built or plugged in
+(a connector facing into the board, tracks under a standoff, a ground return thinner than its
+supply).
+
+- **Who.** A fresh agent session, or a person, that did not do the design. Use two reviewers,
+  started separately: one for the schematic, one for the layout. Give each the design files,
+  the requirements and the datasheets, and ask it to find faults. Never give it the
+  designer's conclusions or list of known issues. A reviewer changes nothing; it works on
+  copies.
+- **When.** After the last change to the schematic or the layout. A change made after the
+  audit, including a fix the audit asked for, is audited again by a fresh reviewer (the
+  changed part is enough).
+- **What happens to the findings.** The reviewer writes the report; the human reads it and
+  accepts or rejects each finding. A rejected finding keeps its reason in the report. Every
+  critical and high finding is fixed, or accepted in writing by the human, before ordering.
+- If no audit was done, say so plainly wherever the board's status is reported. Never
+  describe a board as ready on tool results alone.
 
 1. Run ERC and DRC (`kicad-cli sch erc`, `kicad-cli pcb drc --schematic-parity`) and read every
    exclusion and silenced rule. Each one left has a written reason.
@@ -179,10 +197,22 @@ Before every review and before ordering. The agent writes the report; the human 
 3. Check the layout from the file: the routing audit and renders (Layout steps 15 and 16),
    unrouted nets, power nets left in the Default net class,
    stale zones (refill and compare), decoupling distance, keep-outs.
-4. Confirm every suspicion against the datasheet or the evaluation board's schematic before
+4. Check what the tools cannot see:
+   - every connector: the mating side faces where the cable or plug comes from, with nothing
+     in front of it, and the pin order matches the mating part and the cable end to end,
+     from the cable's own drawing (a reversed cable must not put a supply on a signal pin);
+   - every net that carries real current, traced end to end, supply and return: the
+     narrowest width and the number and size of vias, against the current;
+   - planes: solid under the paths that use them (no tracks on them, no slots cut by rows
+     of pin or via clearances);
+   - hardware: standoffs, screw heads and washers clear of copper on both sides;
+   - boards and modules that stack: heights, mounting holes and access, from the parts'
+     drawings.
+5. Confirm every suspicion against the datasheet or the evaluation board's schematic before
    reporting it.
-5. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
-   and fix, then a short "checked and correct" list so the reviewer sees what was covered.
+6. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
+   and fix, then a short "checked and correct" list so the reviewer sees what was covered,
+   and a list of what could not be checked and why.
 
 ## 6. Releasing a board
 
@@ -205,6 +235,7 @@ Before every review and before ordering. The agent writes the report; the human 
 1. Upload the Gerbers, BOM and placement file to the fabricator and check its placement
    preview part by part: rotation and pin 1 of every IC and polarized part. Correct rotations
    in the exported files (Releasing, step 4). Stop at the quote; a person places the order.
+   Upload nothing that has not had its pre-fab audit (section 5) on these exact files.
 2. First power-up on a bench supply with the current limit just above the expected draw and
    modules unplugged: check each rail at its test point, then plug modules in one at a time.
    Record what was found; a fix goes into the design before the next build.
