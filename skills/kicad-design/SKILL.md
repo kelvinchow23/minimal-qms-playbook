@@ -48,6 +48,26 @@ The assembled board's BOM lists the bare PCB and every component, with reference
 8. Before uploading a design to a cloud AI tool or router, read its data terms; some train on
    what is uploaded.
 
+## What makes a board good
+
+A good board works to its requirements on the first build, can be made and assembled as
+drawn, and can be tested when it does not. Only bring-up proves the first; before fabrication
+the checks below stand in for it, strongest first. Each has a pass mark from a datasheet, a
+standard, the fabricator or measured professional boards. Anything without one is taste.
+
+| Tier | Proves | Checks | Pass mark from |
+|---|---|---|---|
+| 1. Correct | the circuit is the one intended | every IC pin and voltage rating against the datasheet, ERC read in full, netlist and footprint pinouts, schematic parity (Schematic 5, 6, 12; Pre-fab audit 2) | datasheets |
+| 2. Within physical limits | nothing overheats, sags or rings | track width from each rail's current as a DRC rule (Layout 3); decoupling capacitors and switching-regulator input capacitors at their pins, regulator loops as the datasheet's layout (Layout 6, audit); a temperature estimate for every hot part (Schematic 6) | IPC-2221, datasheets, measured professional boards |
+| 3. Makeable | the fabricator builds it as drawn | DRC with the fabricator's rules (Layout 2), parts in stock, placement preview (Ordering 1), thermal reliefs on hand-soldered pads (audit) | the fabricator |
+| 4. Testable | bring-up can find a fault | a test point on each rail and key signal, power LED, labelled connectors (Schematic 6, Layout 17) | this skill |
+| 5. Drawn with care | nothing an agent left behind | no off-angle tracks, acute corners or tracks that double back (audit) | rare on professional boards |
+| 6. Works | it meets its requirements | bring-up against the requirements, every fault recorded (Ordering 2, section 8) | the requirements |
+
+Not measures of quality, by measurement: track length against the shortest possible, bends,
+vias, the bottom layer's share of track, and rule-checker "EMC scores". Professional boards do
+no better on them than hobby boards. Use them only to compare rounds of the same board.
+
 ## 1. Choose the approach
 
 Take the first rung that does the job. Each rung down needs more electrical knowledge.
@@ -122,7 +142,11 @@ audit measures (`--critical`).
 6. At power entry: a fuse or polyfuse, reverse-polarity protection and a power LED. A test
    point on each rail and on key signals. Check every part's voltage rating against the
    highest voltage it can see, reference designs included (they have shipped with a 35 V
-   capacitor on a 36 V input).
+   capacitor on a 36 V input). Estimate the temperature of every part that dissipates more
+   than about 0.25 W (regulators, drivers, shunt resistors): power from the datasheet's
+   efficiency or (Vin - Vout) x I, times the package's thermal resistance with the copper
+   the datasheet assumes. Keep at least 20 °C under the part's limit, or add copper and
+   thermal vias as its datasheet shows.
 7. Fill in the title block: board name, PN, revision letter and date.
 
 **A schematic is read by people, so draw it to be read.** Correct but unreadable is not done.
@@ -170,9 +194,10 @@ before routing.
    support parts around it in the order the datasheet's layout example shows.
 6. Decoupling capacitors on the same side as their IC, as close to the supply pin as they
    fit, with nothing routed between pin and capacitor; the audit flags one more than 4 mm
-   from its pin. Crystals beside their IC with short,
-   equal tracks. Keep the high-current loop of a switching regulator (input capacitor, switch,
-   inductor, output capacitor) as small as the datasheet shows. Switching parts and hot parts
+   from its pin. Keep the high-current loop of a switching regulator (input capacitor,
+   switch, inductor, output capacitor) as small as the datasheet's layout example, with the
+   input capacitor at the supply pin; the audit flags one more than 3.5 mm away, whatever its
+   value. Crystals beside their IC with short, equal tracks. Switching parts and hot parts
    away from sensors and analogue inputs.
 7. Align parts in rows and columns, rotated the same way where they do the same job (all
    resistors of a bank parallel, polarized parts all facing the same way). Repeated channels
@@ -186,8 +211,8 @@ before routing.
    rounds. In each round, route everything with Freerouting as a quick test, then run the
    audit with `--drc`, `--log` and a `--label` naming the round's idea.
    - **Gates first.** A round that fails one is out, whatever its scores: DRC errors or
-     unconnected items, a decoupling capacitor far from its pin, a connector that cannot take
-     its plug, a part outside the mechanical outline.
+     unconnected items, a decoupling or regulator input capacitor far from its pin, a
+     connector that cannot take its plug, a part outside the mechanical outline.
    - **Then scores**, lower is better: airwire length and crossings (placement), then vias
      and track length of the test routing. Compare scores only between rounds of the same
      board: across boards they measure how dense a board is, not how good.
@@ -220,12 +245,11 @@ before routing.
 12. Straight runs joined by 45-degree bends; no other angles, no acute corners, no tracks that
    double back, no stair-step jogs. Each track as short and direct as it can be with as few
    bends as possible.
-13. On a 2-layer board, pour ground on both layers and keep the bottom pour unbroken under a
-    switching regulator's loop, crystals and fast signals (USB, clocks): route those on top,
-    with short hops at most. A bottom track cuts the pour, and the return current of the
-    signal above it has to go around the cut. Elsewhere bottom tracks are normal (professional
-    2-layer boards put about half their track there). Stitch the two pours together with vias.
-    Prefer 4 layers when a switching regulator shares the board with USB, Ethernet or a radio:
+13. On a 2-layer board, keep the bottom ground pour unbroken under a switching regulator's
+    loop, crystals and fast signals (USB, clocks): route those on top, with short hops at
+    most. A bottom track cuts the pour, and the return current of the signal above it has to
+    go around the cut. Elsewhere bottom tracks are normal (professional 2-layer boards put
+    about half their track there). Prefer 4 layers when a switching regulator shares the board with USB, Ethernet or a radio:
     a solid inner ground plane settles return paths, which neither the agent nor the audit
     can judge well on 2 layers. A via with tracks on one layer only, and no pour of its net,
     is a mistake.
@@ -243,10 +267,11 @@ before routing.
 
 18. Run [pcb_route_audit.py](pcb_route_audit.py) on the board, with `--critical` from the
     intent list and `--drc` from `kicad-cli pcb drc --format json`. It measures placement
-    (decoupling distance, airwire length and crossings) and routing style (off-angle tracks,
-    acute corners, tracks that double back, vias that change no layer), and reports each
-    critical net, the bottom layer's share on 2 layers, and tidy-up counts (jogs, redundant
-    vertices). Fix every flag or give the reason it stays. Its limits were checked against professional
+    (decoupling and regulator input capacitor distance, airwire length and crossings), routing
+    style (off-angle tracks, acute corners, tracks that double back, vias that change no
+    layer) and through-hole pads joined solid to a pour, and reports each critical net, the
+    bottom layer's share on 2 layers, and tidy-up counts (jogs, redundant vertices). Fix every
+    flag or give the reason it stays. Its limits were checked against professional
     open-source boards (see the script's notes).
 19. Pictures for the reviewer: export each copper layer with the outline before the pours are
     filled (`kicad-cli pcb export pdf --mode-separate --layers F.Cu,B.Cu --common-layers
@@ -274,15 +299,20 @@ conclusions, and ask it to find faults. It writes the report; the human reads it
    datasheet formula for the exact part variant), missing pull-ups, crystal load capacitors,
    connector pinouts against the mating part, polarity of diodes, LEDs and electrolytics.
 3. Check the layout from the file: the routing audit and renders (Layout steps 18 and 19),
-   unrouted nets, power nets left in the Default net class,
-   stale zones (refill and compare), decoupling distance, keep-outs.
+   unrouted nets, power nets left in the Default net class, stale zones (refill and
+   compare), keep-outs. For manufacturing, also run a DFM checker such as kicad-happy's
+   `analyze_pcb.py` (courtyard overlaps, parts at the board edge, annular rings, tombstoning)
+   and triage each error: it flags edge connectors that overhang by design. Its decoupling
+   check measures from the IC's centre and misses references such as `U_BUCK`, and its EMC
+   score did not separate professional boards from poor ones, so use the audit for those.
 4. Confirm every suspicion against the datasheet or the evaluation board's schematic before
    reporting it.
 5. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
    and fix, then a short "checked and correct" list so the reviewer sees what was covered.
-6. Open the report with the numbers from KiCad (DRC errors, unconnected items, parity, ERC
-   warnings), the audit's placement and critical-net numbers and flags, and a requirements
-   scorecard: each requirement from section 1, pass or fail, and the evidence.
+6. Open the report with a scorecard: each tier of "What makes a board good", pass or fail
+   with its numbers (DRC errors, unconnected items, parity, ERC warnings, audit flags,
+   temperature estimates), then each requirement from section 1, pass or fail, and the
+   evidence.
 
 ## 6. Releasing a board
 

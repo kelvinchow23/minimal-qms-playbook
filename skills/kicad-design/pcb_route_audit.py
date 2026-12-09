@@ -10,12 +10,17 @@ Placement (measured from pads):
   - decoupling: each capacitor of 1 uF or less between a power net and ground, distance from its pad
     to the nearest IC (U) pin on the same net (flagged over --decap-max), and on a 2-layer board
     whether it is on the IC's side;
+  - switching regulators (an IC sharing a non-power net with an inductor, or named with
+    --switcher): distance from the supply pin to the nearest input capacitor of any value
+    (flagged over --input-cap-max);
   - airwires: total length of each net's shortest connection tree (ground nets left out, the
     pour joins them) and how many of those connections cross. Lower is better; compare
     placements with these two numbers.
 Routing style:
   - off-angle segments (not 0, 45 or 90 degrees), acute corners, tracks that double back,
-    vias that change no layer (vias of a net with a pour are left out: they may join it);
+    vias that change no layer (vias of a net with a pour are left out: they may join it),
+    through-hole pads joined solid to a pour (they are soldered by hand and need thermal
+    reliefs);
   - counted but not flagged, as tidy-up: short jogs (a short sideways step between parallel
     runs) and redundant vertices;
   - thin power tracks, only when --power-min is given (set it from the current the rail
@@ -30,7 +35,8 @@ Critical nets (power nets, plus every net matched by --critical):
 Calibration (2026-12-08): 11 professional KiCad boards (Olimex, PSLab, Great Scott Gadgets,
 Espressif, Framework, Antmicro) against 1,069 PCBench hobby boards. Decoupling distance
 separated them (median 2.3 mm against 3.7 mm; a typical professional board has 90 % of its
-caps within 3.4 mm). Professional boards routed longer than hobby boards (1.2-1.6 x
+caps within 3.4 mm). Seven professional switching regulators had their input capacitor
+1.9-3.3 mm from the supply pin. Professional boards routed longer than hobby boards (1.2-1.6 x
 shortest), bent more (3-8 per connection), used more vias, ran 0.25 mm power tracks on
 light rails and put about half their track on the bottom layer of 2-layer boards, so those
 numbers are not judged by default. Off-angle tracks, acute corners and tracks that double
@@ -54,6 +60,7 @@ from collections import defaultdict
 NUM = r"(-?[\d.]+)"
 GROUND = re.compile(r"GND|^0V$|VSS", re.I)
 POWER = re.compile(r"(^|/)[+-]|VCC|VDD|VIN|VBAT|VBUS|VSYS|VMOT|PWR|(^|/)V\d", re.I)
+IC_REF = re.compile(r"^(U\d+|U_[A-Z0-9_]+|IC\d+)$")  # U1, U_BUCK, IC3; not UEXT1 or USB1
 
 
 def blocks(text, head):
@@ -71,6 +78,8 @@ def blocks(text, head):
                     break
             elif c == '"':
                 i = text.index('"', i + 1)
+                while text[i - 1] == "\\":
+                    i = text.index('"', i + 1)
             i += 1
 
 
@@ -132,8 +141,12 @@ def parse(text):
             # KiCad: y points down, angles turn counter-clockwise on screen
             x = fx + px * math.cos(rot) + py * math.sin(rot)
             y = fy - px * math.sin(rot) + py * math.cos(rot)
+            zc = re.search(r"\(zone_connect\s+(\d)\)", pb)
             fp["pads"].append(dict(p=(x, y), w=float(sz[1]), h=float(sz[2]),
-                                   net=net_of(pb, names), ref=fp["ref"], layer=layer))
+                                   net=net_of(pb, names), ref=fp["ref"], layer=layer,
+                                   tht=bool(re.match(r'\(pad\s+"[^"]*"\s+thru_hole', pb)),
+                                   smd=bool(re.match(r'\(pad\s+"[^"]*"\s+smd', pb)),
+                                   zone_connect=zc[1] if zc else ""))
         fps.append(fp)
     n_arcs = sum(1 for _ in blocks(text, "arc"))
     return segs, vias, fps, n_arcs
@@ -178,6 +191,10 @@ def main():
     ap.add_argument("--power-min", type=float, default=0, help="min power/ground track width, mm (0 = off)")
     ap.add_argument("--jog", type=float, default=0.25, help="shortest piece between bends, mm")
     ap.add_argument("--decap-max", type=float, default=4.0, help="max decoupling cap to IC pin, mm")
+    ap.add_argument("--input-cap-max", type=float, default=3.5,
+                    help="max switching regulator input cap to its supply pin, mm")
+    ap.add_argument("--switcher", default="", help="comma list of switching regulator refs, added to "
+                    "those found (an IC sharing a non-power net with an inductor)")
     ap.add_argument("--bottom-max", type=float, default=0, help="max bottom-layer run, mm (0 = off)")
     ap.add_argument("--meander", type=float, default=0, help="max routed/shortest length, critical nets (0 = off)")
     ap.add_argument("--bends", type=float, default=0, help="max bends per connection, critical nets (0 = off)")
@@ -195,7 +212,7 @@ def main():
     # ---------------- placement ----------------
     ic_pads = defaultdict(list)
     for p in pads:
-        if re.match(r"^U[A-Z_]*\d", p["ref"]):
+        if IC_REF.match(p["ref"]):
             ic_pads[p["net"]].append(p)
     decap_d = []
     for fp in fps:
@@ -218,6 +235,66 @@ def main():
                 f'{fp["ref"]} {fp["value"]} on {sig[0]["net"]}: {d:.1f} mm from {t["ref"]}')
         if t["layer"] != fp["layer"] and n_cu == 2:
             flags["decoupling cap on the other side"].append(f'{fp["ref"]} vs {t["ref"]}')
+
+    # switching regulators: the input capacitor (any value) must sit at the supply pin
+    # power inductors only (a value in uH or mH): ferrite beads and RF inductors are not switchers
+    ind_nets = {p["net"] for fp in fps if re.match(r"^L[A-Z_]*\d", fp["ref"])
+                and (re.search(r"\d\s*[uµm]H", fp["value"], re.I)
+                     or re.match(r"\s*\d+([.,]\d+)?\s*[uµm](\d|\b)", fp["value"], re.I))
+                for p in fp["pads"] if p["net"]}
+    named = [x.strip() for x in a.switcher.split(",") if x.strip()]
+    two_pad_caps = [fp for fp in fps if re.match(r"^C[A-Z_]*\d", fp["ref"]) and len(fp["pads"]) == 2]
+    bulk_nets = set()  # nets with a capacitor of 1 uF or more to ground: candidate supply inputs
+    for c in two_pad_caps:
+        f = farads(c["value"])
+        g = [p for p in c["pads"] if GROUND.search(p["net"] or "")]
+        if f and f >= 1e-6 and len(g) == 1:
+            bulk_nets |= {p["net"] for p in c["pads"] if p is not g[0] and p["net"]}
+    for ic in fps:
+        if not IC_REF.match(ic["ref"]):
+            continue
+        nets = {p["net"] for p in ic["pads"] if p["net"]}
+        sw = {n for n in nets & ind_nets if not POWER.search(n) and not GROUND.search(n)}
+        if not sw and not any(fnmatch.fnmatchcase(ic["ref"], x) for x in named):
+            continue
+        supply = {n for n in nets - ind_nets if n in bulk_nets and not GROUND.search(n)}
+        supply = {n for n in supply if POWER.search(n)} or supply  # a named rail first
+        best = None
+        for c in two_pad_caps:
+            g = [p for p in c["pads"] if GROUND.search(p["net"] or "")]
+            v = [p for p in c["pads"] if p["net"] in supply]
+            if len(g) != 1 or len(v) != 1:
+                continue
+            pin = min((p for p in ic["pads"] if p["net"] == v[0]["net"]), key=lambda q: dist(q["p"], v[0]["p"]))
+            d = dist(pin["p"], v[0]["p"])
+            if best is None or d < best[0]:
+                best = (d, c, v[0]["net"])
+        if best is None:
+            metrics.append(f'switching regulator {ic["ref"]}: no input capacitor found (name it in the intent list)')
+            continue
+        metrics.append(f'switching regulator {ic["ref"]}: input cap {best[1]["ref"]} {best[1]["value"]} '
+                       f'{best[0]:.1f} mm from its {best[2]} pin')
+        if best[0] > a.input_cap_max:
+            flags["switching regulator input cap far from its pin"].append(
+                f'{ic["ref"]}: {best[1]["ref"]} {best[1]["value"]} {best[0]:.1f} mm from its {best[2]} pin')
+
+    # through-hole pads are soldered by hand: a solid joint to a pour sinks the iron's heat
+    solid, poured = set(), set()
+    for zb in blocks(text, "zone"):
+        nm = re.search(r'\(net_name\s+"([^"]*)"', zb)
+        znet = nm[1] if nm else net_of(zb, {})
+        cp = re.search(r"\(connect_pads\s*(yes|no|thru_hole_only)?", zb)
+        poured.add(znet)
+        if cp and cp[1] == "yes":
+            solid.add(znet)
+    for fp in fps:
+        if any(p.get("smd") for p in fp["pads"]) or re.match(r"^(H|MH)\d", fp["ref"]):
+            continue  # a surface-mount part (its through-hole pads are thermal vias or shell pins)
+        hits = [p for p in fp["pads"] if p.get("tht") and p["net"] and p["net"] in poured
+                and (p["zone_connect"] == "2" or (p["net"] in solid and p["zone_connect"] not in ("0", "1")))]
+        if hits:
+            flags["through-hole pad joined solid to a pour"].append(
+                f'{fp["ref"]}: {len(hits)} pad(s) on {", ".join(sorted({p["net"] for p in hits}))}')
 
     by_net = defaultdict(list)
     for p in pads:
@@ -388,6 +465,7 @@ def main():
         names = ["off-angle segment", "acute corner", "track doubles back on itself", "short jog",
                  "redundant vertex", "via changes no layer", "thin power track", "long bottom-layer run",
                  "decoupling cap far from its pin", "decoupling cap on the other side",
+                 "switching regulator input cap far from its pin", "through-hole pad joined solid to a pour",
                  "critical net longer than it needs to be", "critical net with too many bends"]
         row = dict(date=datetime.date.today().isoformat(), board=os.path.basename(a.board), label=a.label,
                    copper_layers=n_cu, footprints=len(fps), pads=len(pads), nets=len(by_net),
