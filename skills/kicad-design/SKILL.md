@@ -200,7 +200,12 @@ supply).
 4. Check what the tools cannot see:
    - every connector: the mating side faces where the cable or plug comes from, with nothing
      in front of it, and the pin order matches the mating part and the cable end to end,
-     from the cable's own drawing (a reversed cable must not put a supply on a signal pin);
+     from the cable's own drawing (a reversed cable must not put a supply on a signal pin).
+     Run [pcb_connector_check.py](pcb_connector_check.py) on each board: it flags a cable
+     connector that faces into the board or has a part in the plug's path. Run
+     [cable_check.py](cable_check.py) on each pair of connectors a cable joins: it shows
+     what meets what with a straight and with a reversed cable. The scripts do not replace
+     the manufacturer's drawings: the mating side and the cable's wiring are read there;
    - every net that carries real current, traced end to end, supply and return: the
      narrowest width and the number and size of vias, against the current;
    - planes: solid under the paths that use them (no tracks on them, no slots cut by rows
