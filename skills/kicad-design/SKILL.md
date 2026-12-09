@@ -25,6 +25,27 @@ to review it.
 
 The assembled board's BOM lists the bare PCB and every component, with reference designators.
 
+## How an agent works on a design
+
+1. **KiCad decides, not the agent.** "Done" means KiCad's own checks say so: DRC with 0 errors
+   and 0 unconnected items, schematic parity clean, ERC read in full, the routing audit clean.
+   Report those numbers; never call a design finished without them.
+2. Change the design through KiCad: its IPC API (KiCad 9+), its Python (`pcbnew`) or
+   `kicad-cli`, never by writing S-expression text. Commit before each large change, so any
+   step can be undone.
+3. Use proven tools for the heavy lifting: Freerouting for bulk routing, KiCad's zone fill,
+   DRC and calculators. Never write a router or a placer of your own.
+4. Check by structured output (reports, netlists, the audit script), not by looking at
+   pictures: agents read a layout from an image poorly. Pictures are for the human reviewer.
+5. Ask rather than guess. A pin, a value or a footprint that is not in the datasheet is a
+   question for the human, not a choice.
+6. When asked "is this right?", check it as if the answer may be no, and give the case against
+   before agreeing. Agreeing because the question leaned that way is the failure to avoid.
+7. Explain every decision that is not obvious from the datasheet in one line (why this
+   capacitor is here, why this track is this wide), in the review package.
+8. Before uploading a design to a cloud AI tool or router, read its data terms; some train on
+   what is uploaded.
+
 ## 1. Choose the approach
 
 Take the first rung that does the job. Each rung down needs more electrical knowledge.
@@ -37,6 +58,10 @@ Take the first rung that does the job. Each rung down needs more electrical know
    or the evaluation board's schematic, part for part. Change a value only where the datasheet
    gives the formula, and show the calculation.
 3. **An original circuit.** Only with an electrical engineer reviewing it. Record who.
+
+An agent does not lay out, on any rung: RF, controlled-impedance pairs (USB high-speed and
+faster), BGA or fine-pitch breakout, mains voltage. Those parts of a board go to a person who
+knows them; say so at the requirements stage.
 
 Before drawing, draft the board's requirements in one pass, for one review: what it does,
 supply voltage and current, every interface and connector, size and mounting holes (from the
@@ -82,9 +107,14 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 5. From each IC's datasheet, cover every pin: power, ground, exposed pad, decoupling (values
    and count from the datasheet; otherwise 100 nF per supply pin plus a bulk capacitor),
    enable, reset and boot/strap pins, and unused pins (tie off as the datasheet says; never
-   leave an input floating). Pull-ups on open-drain lines such as I2C, once per bus.
+   leave an input floating). Pull-ups on open-drain lines such as I2C, once per bus. Read the
+   footnotes and the errata sheet: limits that change with supply voltage or temperature are
+   often only there. Every regulator's enable pin is driven or tied; a floating enable is a
+   dead rail.
 6. At power entry: a fuse or polyfuse, reverse-polarity protection and a power LED. A test
-   point on each rail and on key signals.
+   point on each rail and on key signals. Check every part's voltage rating against the
+   highest voltage it can see, reference designs included (they have shipped with a 35 V
+   capacitor on a 36 V input).
 7. Fill in the title block: board name, PN, revision letter and date.
 
 **A schematic is read by people, so draw it to be read.** Correct but unreadable is not done.
@@ -101,8 +131,10 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 11. Every symbol on the same grid, text the same size and readable, nothing overlapping. Value
     and key rating beside each part (e.g. `10uF 25V`). A short text note where a value was
     calculated (e.g. the divider that sets a regulator's output).
-12. Agents: export the schematic PDF (`kicad-cli sch export pdf`) and look at every page before
-    asking for review. Fix overlaps, crossing wires and stray labels first.
+12. Agents: read every ERC warning, not only errors; overlapping labels or pins join two nets
+    with only a warning. Export the netlist and check each IC pin's net against the datasheet
+    (step 5). Export the schematic PDF (`kicad-cli sch export pdf`) for the human, with no
+    overlapping symbols, crossing wires or stray labels, before asking for review.
 
 ## 4. Layout
 
@@ -117,6 +149,7 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    from the board edge. Size power tracks from the current with KiCad's calculator
    (IPC-2221, 10 °C rise, external layer), never under 0.5 mm except where it narrows into a
    smaller pad.
+
 **Placement** decides most of how good the routing can be. Finish it, and have it looked at,
 before routing.
 
@@ -133,42 +166,61 @@ before routing.
 7. Align parts in rows and columns, rotated the same way where they do the same job (all
    resistors of a bank parallel, polarized parts all facing the same way). Repeated channels
    are placed identically. Leave room to route between blocks before packing tight.
+8. Check connectors with what plugs into them: the mating plug's body, the cable and its bend,
+   and room for fingers to unlatch it, in the 3D fit check. Two connectors side by side must
+   both accept their plugs at once.
+9. A quick autorouter run on a copy tests the placement, not the routing: where it fails,
+   move parts, then throw that routing away. Put the placement to the human, block by block
+   with a reason for each, and get a yes before routing.
 
 **Routing.** DRC-clean is the minimum, not the standard.
 
-8. Route in this order: power and ground, then sensitive and fast signals, then the rest.
-9. Straight runs joined by 45-degree bends; no other angles, no acute corners, no tracks that
+10. Set net classes before routing (signal width, one class per power current) so every
+    router uses them.
+11. Route in three passes, committing and locking each before the next:
+    - **Critical nets by hand**: power and ground, switching-regulator loops, crystals, analogue
+      inputs and any pair. A person routes them, or the agent draws each track deliberately and
+      runs the audit on it. Lock them. Never autoroute these.
+    - **The rest with Freerouting** (its KiCad plugin), which keeps locked tracks and net
+      classes. Route in groups and check each, not the whole board at once.
+    - **Clean up** the autorouted tracks to the rules below: remove needless vias, straighten
+      jogs, then run the audit.
+12. Straight runs joined by 45-degree bends; no other angles, no acute corners, no tracks that
    double back, no stair-step jogs. Each track as short and direct as it can be with as few
    bends as possible.
-10. On a 2-layer board, prefer one direction per layer (e.g. top mostly horizontal, bottom
+13. On a 2-layer board, prefer one direction per layer (e.g. top mostly horizontal, bottom
     mostly vertical) and change layer only where needed. Every via changes layer; a via with
     tracks on one layer only is a mistake.
-11. A track leaves a pad straight out, in line with the pad's long axis, before it bends. A
+14. A track leaves a pad straight out, in line with the pad's long axis, before it bends. A
     power track is at least as wide as the pad it leaves where the pad allows.
-12. Widths by job, not by the fab minimum: one width for signals, one for each power current.
+15. Widths by job, not by the fab minimum: one width for signals, one for each power current.
     Do not mix widths along a net without a reason.
-13. Ground pour on both layers, stitched with vias around the edge and near ICs. Route no signal
+16. Ground pour on both layers, stitched with vias around the edge and near ICs. Route no signal
     across a gap in the ground pour; no long thin slivers of pour.
-14. Silkscreen: every reference designator beside its part, all reading the same way (at most
+17. Silkscreen: every reference designator beside its part, all reading the same way (at most
     two orientations), clear of pads and vias; pin 1, connector pin names and polarity; the PN
     and revision (e.g. `PRX-0002 rev B`). Text at least 1.0 mm high, lines at least 0.15 mm.
 
 **Agents check their own layout before showing it.**
 
-15. Run [pcb_route_audit.py](pcb_route_audit.py) on the board. It reports off-angle tracks,
+18. Run [pcb_route_audit.py](pcb_route_audit.py) on the board. It reports off-angle tracks,
     acute corners, tracks that double back, short jogs, redundant vertices, vias that change no
     layer and thin power tracks. Fix every flag or give the reason it stays.
-16. Look at it: export each copper layer with the outline (`kicad-cli pcb export pdf
-    --mode-separate --layers F.Cu,B.Cu --common-layers Edge.Cuts`) before the pours are filled,
-    and the 3D top and bottom (`kicad-cli pcb render --side top`). Judge it as a person would:
-    tidy, direct, grouped. If it looks wrong, it is wrong, even with a clean DRC.
-17. A board an agent cannot route cleanly is routed by a person, with the agent placing parts,
-    setting rules and net classes, and auditing the result. Say so instead of handing over
-    messy routing.
+19. Pictures for the reviewer: export each copper layer with the outline before the pours are
+    filled (`kicad-cli pcb export pdf --mode-separate --layers F.Cu,B.Cu --common-layers
+    Edge.Cuts`),
+    and the 3D top and bottom (`kicad-cli pcb render --side top`). They go in the review
+    package for the human, who judges it as a person would. If it looks wrong, it is wrong,
+    even with a clean DRC.
+20. If the cleaned-up board still fails the audit, or a net needs more than two attempts, stop:
+    a person routes it, and the agent keeps placement, rules, net classes and the audit. Say
+    so instead of handing over messy routing.
 
 ## 5. Pre-fab audit
 
-Before every review and before ordering. The agent writes the report; the human reads it.
+Before every review and before ordering. The audit is done by a fresh agent session, or a
+person, that did not do the design: give it the files and datasheets, not the designer's
+conclusions, and ask it to find faults. It writes the report; the human reads it.
 
 1. Run ERC and DRC (`kicad-cli sch erc`, `kicad-cli pcb drc --schematic-parity`) and read every
    exclusion and silenced rule. Each one left has a written reason.
@@ -176,13 +228,16 @@ Before every review and before ordering. The agent writes the report; the human 
    the wrong rail, strap pins, regulator feedback dividers (recompute the output with the
    datasheet formula for the exact part variant), missing pull-ups, crystal load capacitors,
    connector pinouts against the mating part, polarity of diodes, LEDs and electrolytics.
-3. Check the layout from the file: the routing audit and renders (Layout steps 15 and 16),
+3. Check the layout from the file: the routing audit and renders (Layout steps 18 and 19),
    unrouted nets, power nets left in the Default net class,
    stale zones (refill and compare), decoupling distance, keep-outs.
 4. Confirm every suspicion against the datasheet or the evaluation board's schematic before
    reporting it.
 5. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
    and fix, then a short "checked and correct" list so the reviewer sees what was covered.
+6. Open the report with the numbers from KiCad (DRC errors, unconnected items, parity, ERC
+   warnings, audit flags) and a requirements scorecard: each requirement from section 1, pass
+   or fail, and the evidence.
 
 ## 6. Releasing a board
 
@@ -208,6 +263,8 @@ Before every review and before ordering. The agent writes the report; the human 
 2. First power-up on a bench supply with the current limit just above the expected draw and
    modules unplugged: check each rail at its test point, then plug modules in one at a time.
    Record what was found; a fix goes into the design before the next build.
+3. Expect at least one fault on a first board, however clean the checks were: order a small
+   batch, and treat a bodge wire as a normal result, not a failure.
 
 ## Using this with minimalQMS
 
