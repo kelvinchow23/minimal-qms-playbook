@@ -23,8 +23,8 @@ An Onshape version is not a revision: a released revision points to one named On
    version. Do not copy them.
 5. OTS parts: insert the supplier's model, named `<CCC-NNNN> <short name>`, with the Part
    number property set. Allocate the PN first with the OTS library's `new_pn.py`,
-   and have that library change merged at once (purchasing skill, "Adding a part to the OTS
-   library").
+   pushed straight to the library's `main` (purchasing skill, "Adding a part to the
+   OTS library").
 6. Every part has a PN before the BOM is exported.
 
 ## Releasing a part or assembly

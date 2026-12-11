@@ -15,17 +15,19 @@ organization add-on, not here. An agent never places an order.
 
 ## Adding a part to the OTS library
 
-1. Add a part as soon as it is chosen, with `new_pn.py`, as a change of its own in the OTS
-   library: one small pull request holding only the new parts, never mixed with product work.
-   The same goes for its model's row in the organization's private library (`models.csv`).
-2. Merge that change at once, before the product work that uses the part number goes on. Do
-   not keep a new part number on a branch until the product's review: two branches cut from
-   the same `main` take the same next number, and one of them then renumbers everything that
-   cites it (BOM, schematic, board, CAD, fabrication files).
-3. Before allocating, fetch `main`. If an open library pull request already holds numbers in
-   the same prefix, merge it first.
+The OTS library is a shared register, like a shared spreadsheet: an internal number tied to a
+supplier's part and a link to its data. It needs no review.
+
+1. Add a part as soon as it is chosen, straight onto the library's `main`: pull, add the row
+   with `new_pn.py`, run the library's check, commit and push at once. No branch, no pull
+   request. The same goes for its model's row in the organization's private library
+   (`models.csv`) and for a correction to a part's description or supplier data.
+2. Never keep a new part number on a branch. Two branches cut from the same `main` take the
+   same next number, and one of them then renumbers everything that cites it (BOM, schematic,
+   board, CAD, fabrication files).
+3. If the push is refused because `main` moved, pull, let `new_pn.py` allocate again, and push.
 4. Do not hold a part back because the product may not use it in the end. An unused part in
-   the library costs nothing; a part that turns out wrong is marked `Obsolete:` with the
+   the library costs nothing. A part that turns out wrong is marked `Obsolete:` with the
    reason, never deleted, and its number is never reused.
 
 ## Before ordering
@@ -134,10 +136,9 @@ Carries out SOP-005.
   | Approved suppliers (status, basis, evidence) | lab repository `suppliers.csv` | before a supplier's first order |
 
 - **Recording:** on a branch, with a pull request for the new lines (SOP-001).
-- **A new part's merge** is a human's, like every merge (SOP-001 section 6): the agent opens
-  the library pull request and, in the same message, asks for the merge by its number
-  ("Merge parts-library #43?"), then quotes the answer in the worklog. A part added to the
-  library is not a product change: it needs no ECR and no gate (SOP-002, OTS parts).
+- **A new part** goes straight onto the library's `main` (SOP-002 section 5): it is not a
+  change under SOP-001 and needs no ECR, pull request or gate. Marking a part `Obsolete:`
+  changes what products may use, and follows SOP-001.
 - **Receiving:** the parts with incoming checks are the critical parts in the build document
   (SOP-006 section 3). The result is recorded once, on the filled incoming inspection record
   (appendix A05, `builds/B00n/incoming_<date>.csv`); the `inspection` column of

@@ -138,8 +138,8 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
    description and to whoever reviews the design, until a human confirms it.
 7. Name each OTS component `<CCC-NNNN> <short name>` and set its Part Number property.
    Allocate the PN first with the OTS library's `new_pn.py`,
-   and have that library change merged at once (purchasing skill, "Adding a part to the OTS
-   library").
+   pushed straight to the library's `main` (purchasing skill, "Adding a part to the
+   OTS library").
 8. Give a downloaded or uploaded model its PN name (e.g. rename the STEP file to
    `ECM-0004 Raspberry Pi Zero 2 W.step`) before uploading it to Fusion, or at least before
    inserting it anywhere. The component name an assembly shows comes from the design's own
