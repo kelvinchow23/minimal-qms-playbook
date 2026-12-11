@@ -45,10 +45,11 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 
 ## 2. Parts and libraries
 
-1. Every part has an OTS PN before it goes on the board (OTS library, `new_pn.py`), with
-   `manufacturer_pn`, and for fabricator assembly the fabricator's part number in
-   `supplier_pn`. For fabricator assembly prefer parts the fabricator stocks (its basic or
-   preferred list): fewer setup fees and no shortages.
+1. Every part has an OTS PN before it goes on the board (OTS library, `new_pn.py`, pushed
+   straight to its `main`: purchasing skill), with `manufacturer_pn`, and for fabricator
+   assembly the fabricator's part number in `supplier_pn`. For fabricator assembly prefer
+   parts the fabricator stocks (its basic or preferred list): fewer setup fees and no
+   shortages.
 2. Prefer commodity passives in 0603 or 0805; they can be reworked by hand. Capacitors: C0G up
    to about 1 nF, X7R above, rated at least twice the rail voltage.
 3. Footprints and symbols, in this order: KiCad's own libraries; the manufacturer's or
