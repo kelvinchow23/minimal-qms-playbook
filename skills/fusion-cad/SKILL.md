@@ -20,10 +20,20 @@ part, `PPP-A-NNNN` for an assembly and `CCC-NNNN` for an off-the-shelf part (OTS
    Never model a custom part as a local component inside the assembly.
 2. Name every design by its part number: custom parts `<PPP-NNNN> <short name>` (e.g.
    `PRX-0004 Lid`), assemblies `<PPP-A-NNNN> <short name>` (e.g. `PRX-A-0001 Microscope mount`).
-   Before a PN is allocated, a descriptive name is fine.
+   Before a PN is allocated, a descriptive name is fine. The name that counts is the one the
+   browser shows for the design's root component, which every assembly shows for it. It is
+   set when the design is created or uploaded; renaming the file in the Data Panel later does
+   not change it. So name a design by its PN when it is made, and check the browser name, not
+   only the Data Panel name.
 3. Never put the revision in a name. Record it in the design's properties, together with the
    Part Number property set to the PN.
-4. Product folder: the assembly and custom parts in its root, and retired designs in a
+4. Fill in every design's Description property, so a reader of the BOM or the browser knows
+   what the part is without the parts library. A custom part: what it is and how it is made
+   (e.g. `Plate Resort: base deck. Custom part, 3D printed.`). An off-the-shelf part: what it
+   is, the manufacturer and its part number, and the supplier and its part number, then where
+   the model came from. A ghost design: `GHOST: not modelled; present so the CAD BOM is
+   complete.` followed by the same.
+5. Product folder: the assembly and custom parts in its root, and retired designs in a
    subfolder named `Obsolete`. Off-the-shelf designs are not kept per product. They live
    once, in a shared Fusion folder named `OTS library` beside the product folders (in the
    same Fusion project, so every assembly can reference them): one design per PN, ghost
@@ -36,22 +46,22 @@ part, `PPP-A-NNNN` for an assembly and `CCC-NNNN` for an off-the-shelf part (OTS
    (`PRX-A-0001 Microscope mount`). No version folders (`v3`, `new`): an older design that
    is kept goes in `Obsolete`, or in an archive subfolder named for what it holds. Before a
    PN is allocated, a descriptive name is fine.
-5. Keep one design per PN and revise it in place. Fusion's version history holds every
+6. Keep one design per PN and revise it in place. Fusion's version history holds every
    version, a milestone marks each released revision, and assembly references
    point to specific versions. Do not keep `revA`, `WIP` or `vN` copies: copies break
    references and leave several files claiming one PN. The frozen copy of a released revision
    is its exported file, named with the revision.
-6. Make a copy only when:
+7. Make a copy only when:
    - the change is not interchangeable (the new part cannot replace the old one everywhere):
      "Save as" a new design with its new PN; or
    - you are exploring an idea that may be thrown away: copy to a scratch design named
      `scratch - <idea>`, with no PN. Bring the chosen geometry back into the PN design, then
      move the scratch design to `Obsolete`.
-7. Never delete a design that has been released (it has a milestone). When it is
+8. Never delete a design that has been released (it has a milestone). When it is
    retired, move it to `Obsolete` and prefix its name with `OBSOLETE`. PNs are never reused.
    A draft that was never released and has been replaced, e.g. a rough
    model swapped for an accurate one, may be deleted.
-8. The latest version of a design is work in progress. Before a release, check that the
+9. The latest version of a design is work in progress. Before a release, check that the
    latest version is the one to be milestoned. Anyone who needs a released revision takes it
    from the released exports, or opens the milestone version, not the latest.
 
@@ -138,10 +148,14 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
    description and to whoever reviews the design, until a human confirms it.
 7. Name each OTS component `<CCC-NNNN> <short name>` and set its Part Number property.
    Allocate the PN first with the OTS library's `new_pn.py`.
-8. Give a downloaded or uploaded model its PN name (e.g. rename the STEP file to
-   `ECM-0004 Raspberry Pi Zero 2 W.step`) before uploading it to Fusion, or at least before
-   inserting it anywhere. The component name an assembly shows comes from the design's own
-   name, and renaming the file in the Data Panel afterwards does not change it.
+8. Give a downloaded model its PN name before it goes into Fusion. The design's root component,
+   which every assembly shows, takes the name of the STEP file's top-level product, not the
+   file name, and nothing renames it afterwards. Either set that product name with
+   `python step_reduce.py IN.step OUT.step --name "ECM-0004 Raspberry Pi Zero 2 W"` (add
+   `--min 0` to rename without reducing) and upload OUT.step, or create an empty design named
+   by the PN and insert the STEP into it. Name the file the same way. A model that already
+   shows a supplier name is fixed by a new design named by the PN, which replaces it in the
+   assemblies; the old one goes to `Obsolete`.
 9. Make every OTS model look like the real part in the supplier's product photo, whether it
    was imported or built: board colour (e.g. SparkFun red, Adafruit black, Raspberry Pi
    green), connector housings, metal finishes (tin, gold pads, brass inserts, black or zinc
@@ -194,8 +208,9 @@ Hard rules. Nothing in a saved assembly may be draggable.
    <PPP-A-NNNN> <name>
    ├─ Custom parts     the PPP-NNNN designs
    └─ OTS parts
-      ├─ Electronics   boards, modules, connectors
-      ├─ Fasteners     screws, inserts, nuts, washers
+      ├─ Electronics   boards, modules, connectors, switches, power supplies
+      ├─ Mechanical    motors, bearings, couplings, rails, magnets
+      ├─ Fasteners     screws, inserts, nuts, washers, standoffs
       └─ BOM only      ghost designs (rule 7)
    ```
    Leave out a group that would be empty. For a saved combination of what is shown, use a
@@ -249,11 +264,17 @@ Hard rules. Nothing in a saved assembly may be draggable.
   with the assemblies that use it closed. A part opened through an assembly's references cannot
   be saved. Changing only a property (e.g. Part Number) does not mark a design as modified, so
   that save does nothing; make it together with a real change (naming an unnamed body is a
-  useful one; renaming a body and back also works).
-- A design made by uploading a STEP file keeps its upload name as the root component name
-  (the API cannot change it), and may refuse a Part Number value through the API without an
-  error: read the property back after setting it. If it will not take, ask the human to set
-  it in the Properties dialog, and until then record the value it holds.
+  useful one; renaming a body and back also works). A ghost design has no bodies and no
+  parameters (it is a direct-modelling design): adding a sketch and deleting it works there.
+- A design made by uploading a STEP file keeps its upload name as the root component name,
+  and so does a design created under an older name. The API cannot change a root component
+  name, nor the name of a saved document; only a new design fixes it. A STEP upload may also
+  refuse a Part Number value through the API without an error: read the property back after
+  setting it. If it will not take, ask the human to set it in the Properties dialog, and
+  until then record the value it holds.
+- In a large assembly (hundreds of components, a full board model), a script that walks every
+  occurrence or bounding box at once can crash Fusion. Reduce heavy models first (Off-the-shelf
+  parts, rule 11), and walk one group at a time.
 - If a script's printed output does not come back through the MCP server, end the script by
   raising an exception whose message is the report; the message is returned. Do this only in
   a script that changes nothing: an exception undoes every design edit the script made. A
