@@ -262,6 +262,8 @@ Hard rules. Nothing in a saved assembly may be draggable.
   changes size (a snap groove left in mid-air after a wall moved). Before changing a driving
   parameter, check that every sketch reports fully constrained, and after it, that every
   timeline item is healthy.
+- Open, save or close one document per script call. A call that does more can fail with an
+  error from the MCP wrapper even though the save landed; check the version number.
 - After every save, confirm that the design's latest version number went up. "Save returned
   true" is not proof; the save may not have landed.
 
