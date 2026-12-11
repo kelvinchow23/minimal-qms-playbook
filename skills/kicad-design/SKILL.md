@@ -153,6 +153,8 @@ before routing.
 14. Silkscreen: every reference designator beside its part, all reading the same way (at most
     two orientations), clear of pads and vias; pin 1, connector pin names and polarity; the PN
     and revision (e.g. `PRX-0002 rev B`). Text at least 1.0 mm high, lines at least 0.15 mm.
+    Leave room beside the PN for a per-board serial number (Ordering, step 2): a solid
+    silkscreen box of the size the fabricator asks for, clear of pads, holes and vias.
 
 **Agents check their own layout before showing it.**
 
@@ -253,7 +255,12 @@ supply).
    preview part by part: rotation and pin 1 of every IC and polarized part. Correct rotations
    in the exported files (Releasing, step 4). Stop at the quote; a person places the order.
    Upload nothing that has not had its pre-fab audit (section 5) on these exact files.
-2. First power-up on a bench supply with the current limit just above the expected draw and
+2. Order a per-board serial number where the fabricator offers one, printed in the box left for
+   it (Layout, rule 14): it ties each board to its order. Prefer a number a person can read
+   over a code alone; add a 2D code where the box fits both. Record each board's number, with
+   the fabricator's order number, where the build records who built what, and write both into
+   the board's ID memory if it has one. A plain number needs no reader.
+3. First power-up on a bench supply with the current limit just above the expected draw and
    modules unplugged: check each rail at its test point, then plug modules in one at a time.
    Record what was found; a fix goes into the design before the next build.
 
@@ -279,6 +286,9 @@ use.
 - Commit the outputs and the BOM together, in one pull request (SOP-001). After it is merged,
   tag the merge commit with the name in the design source.
 - **Ordering** follows the purchasing skill. **Bring-up results** go on the build's traveller.
+- **Traceability:** the traveller has a field for each board's serial number and its
+  fabricator order number (Ordering, step 2), and the order number also goes into
+  `purchases.csv`. A board then leads back to its order, and the order to its files.
 
 Neither this skill nor an organization add-on may contradict an SOP.
 
