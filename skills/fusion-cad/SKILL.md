@@ -208,7 +208,10 @@ Hard rules. Nothing in a saved assembly may be draggable.
 
 1. Opaque appearances only. Exception: windows (e.g. a polycarbonate panel) are clear with a
    very light blue tint.
-2. When saving any design, no sketches, construction planes, axes or points are visible.
+2. When saving any design, no sketches, construction geometry (planes, axes, points) or
+   relationships (joints, joint origins, rigid groups) are visible, in the design itself and in
+   every component of an assembly. Turn them off by folder (Sketches, Construction, Joints,
+   Joint Origins), not one by one.
 3. When saving any design, every component and body is visible. Fusion leaves hidden
    components and bodies out of STEP and STL exports and renders without saying so (a lid
    hidden to look inside went missing from an assembly STEP). Hide things only while working,
@@ -231,6 +234,10 @@ Hard rules. Nothing in a saved assembly may be draggable.
 - Build geometry in small steps (sketch → profile → feature) and check visually after each
   significant change.
 - Never overwrite or delete a milestone version.
+- Before every save, turn off the Sketches, Construction, Joints and Joint Origins folders of the
+  root component and of every local component (in the API, the `is...FolderLightBulbOn`
+  properties of each component; for a referenced design, set them in that design). Check this
+  as part of the save, like the version number.
 - Keep only one open copy of each design. Opening a referenced design again, or an older
   version, gives a second copy whose saves can silently fail.
 - Edit a part by opening it directly from the Data Panel (agents: open its latest version),
