@@ -79,6 +79,9 @@ part, `PPP-A-NNNN` for an assembly and `CCC-NNNN` for an off-the-shelf part (OTS
 10. Name bodies, sketches and important features. Never leave `Body1` or `Sketch12` in a
     released design.
 11. Save with a version description that says what changed.
+12. Keep the shape simple and continuous: read "Simple, continuous shapes" in the
+    [design-for-x](../design-for-x/SKILL.md) skill, and list each feature that breaks a plain
+    face with its reason before showing the part.
 
 ## Printed parts
 
@@ -189,6 +192,10 @@ Hard rules. Nothing in a saved assembly may be draggable.
 4. In the timeline, each component insert is immediately followed by its joint(s).
 5. Before saving, check that every component is grounded or fully held by joints, and run an
    interference check. Report any interference that is not intended (e.g. a press fit).
+   Where a part moves (a fan rotor, a carrier on a motor or fan hub, a slide), check its
+   whole movement too: run the check at several positions through the travel, or against a
+   body of the swept space (the moving part's outline revolved about its axis) made for the
+   check and deleted before saving. Report the smallest clearance found.
 6. Group the browser tree by kind, so one visibility toggle (the eye icon) hides a whole class,
    e.g. all screws while you look at the boards. Grouping components are empty local
    components, grounded, holding the inserted designs:
@@ -223,6 +230,9 @@ Hard rules. Nothing in a saved assembly may be draggable.
    components and bodies out of STEP and STL exports and renders without saying so (a lid
    hidden to look inside went missing from an assembly STEP). Hide things only while working,
    or with a group's eye icon (Assemblies, rule 6), and turn them back on before saving.
+4. When saving an assembly, joints and joint origins are hidden: turn off the eye icon of the
+   Joints and Joint Origins folders, in the top component and in each grouping component.
+   The human turns them on when they want to see them.
 
 ## BOM
 
