@@ -31,6 +31,11 @@ part, `PPP-A-NNNN` for an assembly and `CCC-NNNN` for an off-the-shelf part (OTS
    create the subfolder when its first design arrives). A product folder that still has its own `OTS parts` subfolder (the
    older layout) is moved over when no build is in progress: move the designs, never copy or
    re-upload them, then open the assembly and check that every reference still resolves.
+   Name the product folder, and every subfolder that holds one assembly (e.g. a
+   sub-assembly with its parts), by that assembly's PN and name, like the design
+   (`PRX-A-0001 Microscope mount`). No version folders (`v3`, `new`): an older design that
+   is kept goes in `Obsolete`, or in an archive subfolder named for what it holds. Before a
+   PN is allocated, a descriptive name is fine.
 5. Keep one design per PN and revise it in place. Fusion's version history holds every
    version, a milestone marks each released revision, and assembly references
    point to specific versions. Do not keep `revA`, `WIP` or `vN` copies: copies break
