@@ -45,8 +45,8 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 
 ## 2. Parts and libraries
 
-1. Every part has an OTS PN before it goes on the board (OTS library, `new_pn.py`), with
-   `manufacturer_pn`, and for fabricator assembly the fabricator's part number in
+1. Every part has an OTS PN before it goes on the board (OTS library, `new_pn.py`, merged
+   at once: purchasing skill), with `manufacturer_pn`, and for fabricator assembly the fabricator's part number in
    `supplier_pn`. For fabricator assembly prefer parts the fabricator stocks (its basic or
    preferred list): fewer setup fees and no shortages.
 2. Prefer commodity passives in 0603 or 0805; they can be reworked by hand. Capacitors: C0G up
