@@ -234,6 +234,17 @@ supply).
    - the ERC and DRC reports and the pre-fab audit.
 4. Apply any fabricator-specific changes (component rotation offsets, BOM column names) only to
    the exported files, never to the native footprints.
+   - **Rotation offsets.** An assembler places parts from its own footprint library, not from
+     KiCad's, and applies the placement file's rotation to it. Where its footprint is drawn at a
+     different zero angle (JLCPCB's LCSC/EasyEDA footprints often are), the part lands 90 or
+     180 degrees off although the board is right. Keep the offsets in the export script as a
+     table keyed by the assembler's part number (e.g. LCSC), with where each value came from.
+     An offset depends on the part, not only the package: two TSSOPs can differ.
+   - Find each offset by comparing pin 1 of the assembler's footprint with KiCad's: fit its
+     pads to KiCad's pads for each part (JLCPCB's footprint data is on EasyEDA), or read it off
+     the placement preview. Bottom-side parts take the offset with the opposite sign.
+   - A part whose footprint could not be compared is listed in the order notes, for the
+     placement preview (Ordering, step 1).
 5. Never overwrite a released output folder. A new revision gets a new folder.
 
 ## 7. Ordering and bring-up
