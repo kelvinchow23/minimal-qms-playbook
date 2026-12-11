@@ -3,6 +3,9 @@
     python step_reduce.py IN.step                  # report only: how many solids at each size
     python step_reduce.py IN.step OUT.step         # keep solids 3 mm or larger
     python step_reduce.py IN.step OUT.step --min 5 # keep solids 5 mm or larger
+    python step_reduce.py IN.step OUT.step --name "ECJ-0004 DC barrel jack"
+                                                   # also name the top-level product
+    python step_reduce.py IN.step OUT.step --min 0 --name "..."   # rename only
 
 A board model often holds thousands of solids (every passive, chip and pad). This drops
 each part whose solid is smaller than the limit in its largest direction, and every
@@ -15,6 +18,9 @@ about 1 GB of memory and a few seconds. Python 3 standard library only.
 Written for STEP files with one solid per part in an assembly tree (KiCad, FreeCAD and
 most ECAD exports). A file that is a single part with many solids is reported and left
 alone.
+
+--name sets the name of the top-level product. The CAD tool names the uploaded design's root
+component from it, not from the file name, so this is how the design gets its PN name.
 """
 import collections
 import re
@@ -30,6 +36,10 @@ def main(argv):
     if "--min" in argv:
         limit = float(argv[argv.index("--min") + 1])
         args.remove(argv[argv.index("--min") + 1])
+    name = None
+    if "--name" in argv:
+        name = argv[argv.index("--name") + 1]
+        args.remove(name)
     if not args:
         sys.exit(__doc__)
     src = args[0]
@@ -56,6 +66,17 @@ def main(argv):
     by = collections.defaultdict(list)
     for k, t in kind.items():
         by[t].append(k)
+
+    if name:
+        child_pds = {refs(u)[1] for u in by["NEXT_ASSEMBLY_USAGE_OCCURRENCE"]}
+        quoted = "'" + name.replace("'", "''") + "'"
+        for pd in by["PRODUCT_DEFINITION"]:
+            if pd in child_pds:
+                continue
+            product = refs(refs(pd)[0])[0]
+            ent[product] = re.sub(r"^PRODUCT\s*\(\s*'(?:[^']|'')*'\s*,\s*'(?:[^']|'')*'",
+                                  f"PRODUCT({quoted},{quoted}", ent[product])
+            print(f"Top-level product #{product} named {name}")
 
     def size(brep):
         """Extent of a solid in x, y, z, from its vertices."""
@@ -86,9 +107,17 @@ def main(argv):
     print(f"{len(parts)} parts with solids in {src}")
     for t in (1, 2, 3, 4, 5, 8, 12):
         print(f"  {sum(1 for p in parts if p[0] >= t):6d} are {t} mm or larger")
-    if len(parts) < 2:
-        sys.exit("One part only: nothing to drop by part. Simplify this model in the CAD tool.")
     if not dst:
+        return
+    if len(parts) < 2 or limit <= 0:
+        if not name:
+            sys.exit("One part only: nothing to drop by part. Simplify this model in the CAD tool.")
+        with open(dst, "w", encoding="latin-1", newline="\n") as f:
+            f.write(head + "\n")
+            for k in order:
+                f.write(f"#{k} = {ent[k]};\n")
+            f.write(tail)
+        print(f"Renamed only; wrote {dst}")
         return
 
     # mark what goes: small parts, then sub-assemblies left with nothing in them
