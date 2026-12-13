@@ -31,14 +31,17 @@ orientation check).
    The callout goes in the `ref` column of `bom.csv`, and the same callout is used in the
    parts gallery, every step, and every picture. The PN stays on the BOM; the steps use only
    the callout.
-2. **Hardware labels** give the size, the length and the head: `M2×5 pan`, `M4×10 flat`,
-   `M4 standoff 40`. Inserts give the thread: `M2`. Never just "screw".
+2. **Short names.** Every part has a short name of a few words, and it goes beside the callout
+   wherever the part is used, so a step reads without the parts list: `M2x6 FH`, `M3x6 button
+   head`, `M4x40 M-F standoff`, `M3 insert`, `0.5 mm2 ferrule`, `Loctite 243`, `limit switch`.
+   Never just "screw". Keep the names in one file (e.g. `short_names.csv`, PN to name).
 3. **Parts gallery** first: one card per callout with a picture, the callout, the label, and
    the quantity next to the picture.
-   Render all hardware (H) at one shared scale, so an M3×25 is visibly longer than an M3×5
-   with the same head. Other parts are fitted to their card; true scale across everything
-   would make small parts unreadable.
-4. **Wires first.** If any wire has to be built (cut and stripped to length, connectors
+   Show the pictures to scale within each class (hardware at 1:1, so an M3×25 is visibly
+   longer than an M3×5), with no scale numbers on the page. A part with no CAD model gets a
+   simple drawing at its approximate real size, not a photo from a supplier site.
+4. **Wires first.** If any wire has to be built (each gets a simple diagram: its ends, the
+   cable between them and the terminal on each end) (cut and stripped to length, connectors
    crimped or fitted), a wire section comes before the assembly steps: its own BOM of raw wire,
    connectors, crimps, ferrules and heat-shrink, then one card per W with its length, both
    ends and the build steps. In the assembly steps each built wire is then a W part like any
@@ -49,16 +52,22 @@ orientation check).
    heading, body) on every page and appendix.
 7. **Each step** has:
    - a large step number and a short title (a few words);
-   - a parts box: thumbnail, callout and quantity (beside the thumbnail) for each part used in
-     this step. The fasteners that hold a part go on the same line as that part, e.g.
-     `A3 ×1 + H2 ×4 + H5 ×4`, so the builder picks up the part and its hardware together;
-   - a tools box, if the step needs a tool;
-   - one CAD render, with a callout bubble and a leader line to every place a part goes, and
-     each cable's route drawn as a line from connector to connector; for a part that closes
-     or covers (a lid, a cover), a before and after: the part hovering with arrows, a right
-     arrow, then the part fitted. A step with many parts uses an exploded view;
-   - a legend: one line per callout, quantity and an action of a few words ("press flush");
-   - at most two short notes, for what the picture cannot show.
+   - a parts line: quantity, callout and short name for each part, e.g. `1 × A3 rail
+     adapter, 4 × H5 M6x25 FH`. The fasteners that hold a part go on the same line as that
+     part, so the builder picks up the part and its hardware together;
+   - a tools line, if the step needs a tool;
+   - one or more CAD pictures. Prefer exploded views: wherever parts stack, nest or hide each
+     other (a magnet on a shaft, a board on a mount, screws into a part), pull each part out
+     along the way it goes in, and draw a dashed line from it back to where it fits. Use a
+     top-down view for heat-set insert steps (less cluttered), with a small 3D view beside it
+     to show which part it is. Use a close-up where the detail is small, with a small view
+     beside it showing where on the unit it is. Show each cable's route from connector to
+     connector;
+   - callouts: one bubble per part with one leader to one instance, and a dot on every other
+     place it goes. Leaders do not cross or touch each other;
+   - at most two or three notes of a few words each, for what the picture cannot show
+     ("Chip faces the magnet.", "Snug only (PLA)."). No paragraphs: if a note needs a
+     sentence, the picture is missing something.
 8. One colour per class, the same throughout the guide.
 9. **Repeated sub-assemblies are built once.** When the same group of parts is built more
    than once (e.g. two identical brackets on rails), give it one detail step with a large
@@ -76,13 +85,17 @@ orientation check).
 4. Add a setting wherever one matters: torque, temperature, orientation, glue cure time.
 5. Add a check wherever a mistake is likely or hard to undo: orientation, polarity, cable
    routing, a part that cannot be reached later.
-6. Render every step from the CAD, showing only the parts fitted so far, with the parts
-   added in this step highlighted (Fusion: hide later components, or use the Animation
-   workspace for exploded views; Onshape: exploded views). A photo of the real unit replaces
-   a render after the first build, where it is clearer.
-7. List tools, consumables and safety notes in "Before you start". Set-up tools (a computer, an
+6. Render every step from the CAD, showing only the parts fitted so far (Fusion: turn later
+   components off; for an exploded view move the step's parts along their insertion direction
+   for the picture only, record each part's start and end point for the dashed line, then close
+   the design without saving; Onshape: exploded views). A photo of the real unit replaces a
+   render after the first build, where it is clearer.
+7. **Where a dimension matters** (a pitch, a height that must match across columns), the
+   check in the traveller measures the result with a stated limit. A jig may be offered to make
+   it easy, but how the builder gets there is up to them.
+8. List tools, consumables and safety notes in "Before you start". Set-up tools (a computer, an
    SD card reader) count as tools.
-8. Set `rev` to the assembly's revision. Leave `time_estimate` blank until a build has been
+9. Set `rev` to the assembly's revision. Leave `time_estimate` blank until a build has been
    timed; then fill it in from the build record. Do not guess it.
 
 Keep the guide's data in one file (`steps.json`: callouts, steps, cables) and generate the
