@@ -98,6 +98,12 @@ The BOM is per unit. What to order is decided now, by the human, for one build:
    It adds `P-nnnn` lines to `purchasing/purchases.csv` there and stores the upload file in
    `purchasing/requisitions/`.
 
+**When the organization's purchasing system is the purchase list** (it already holds each
+line's PN, quantity, supplier, link, order date, order reference and what the line is for),
+skip `record_order.py`. Add the order reference to the build's record instead, and keep a
+copy of each order outside the system (the requisition PDF, or a list of order references
+with supplier, date and total). The organization add-on says whether this applies.
+
 ## Receiving
 
 1. Fill in `received_date`, `received_qty` and the supplier lot or job number on each line.
@@ -136,6 +142,10 @@ Carries out SOP-005.
   | Approved suppliers (status, basis, evidence) | lab repository `suppliers.csv` | before a supplier's first order |
 
 - **Recording:** on a branch, with a pull request for the new lines (SOP-001).
+- **Purchase list in the organization's system** (SOP-005 section 4a): the product's plan
+  names the system (`purchase_list`), the build lists its `order_ref`s in `build.yaml`
+  (`purchases`), there is no `purchases.csv`, and receipt is recorded only on the incoming
+  inspection record of critical parts, with `line_id` set to the `order_ref`.
 - **A new part** goes straight onto the library's `main` (SOP-002 section 5): it is not a
   change under SOP-001 and needs no ECR, pull request or gate. Marking a part `Obsolete:`
   changes what products may use, and follows SOP-001.
