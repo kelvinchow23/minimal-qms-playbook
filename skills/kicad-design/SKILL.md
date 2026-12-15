@@ -54,7 +54,8 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    to about 1 nF, X7R above, rated at least twice the rail voltage.
 3. Footprints and symbols, in this order: KiCad's own libraries; the manufacturer's or
    distributor's CAD download; drawn from the datasheet's recommended land pattern (IPC-7351
-   nominal where the datasheet gives none). Never guess a pinout or a pad size.
+   nominal where the datasheet gives none). Never guess a pinout or a pad size. A symbol or
+   footprint drawn for the project follows the KiCad Library Convention (KLC).
 4. Check every footprint that is not from KiCad's libraries: pin numbers match the datasheet
    pinout; the package family matches (QFN is not LQFP; a bottom-view drawing is mirrored); it
    has a courtyard at least 0.25 mm clear of pads and body, a fab outline, a pin-1 marker, and
@@ -85,8 +86,11 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    enable, reset and boot/strap pins, and unused pins (tie off as the datasheet says; never
    leave an input floating). Pull-ups on open-drain lines such as I2C, once per bus.
 6. At power entry: a fuse or polyfuse, reverse-polarity protection and a power LED. A test
-   point on each rail and on key signals.
-7. Fill in the title block: board name, PN, revision letter and date.
+   point on each rail and on key signals. Steps 13 to 24 add to this.
+7. Fill in the title blocks (schematic and board): board name, PN, revision letter, date and
+   status. Write the status in a comment field as the text variable `${STATUS}`, defined as
+   `Draft` in the project's text variables, so an export sets it (`-D STATUS=...`) without
+   changing the design.
 
 **A schematic is read by people, so draw it to be read.** Correct but unreadable is not done.
 
@@ -105,6 +109,57 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 12. Agents: export the schematic PDF (`kicad-cli sch export pdf`) and look at every page before
     asking for review. Fix overlaps, crossing wires and stray labels first.
 
+**Protection and fail-safe.** The board survives a wrong plug, a static shock, a shorted cable
+and a crashed program. What is inside a bought module is the module's business; these rules
+are for what the board adds around it.
+
+13. Every signal that leaves the board on a connector has a series resistor between the
+    connector and the chip, sized from the chip's datasheet or the calculation in the clamp
+    maker's application note. Where a person plugs or touches the connector, add an ESD
+    protection diode rated to IEC 61000-4-2 (level 4: 8 kV contact, 15 kV air), between the
+    connector and the resistor, as close to the connector as it fits, with a short path to
+    ground. Its working voltage is at or above the signal's.
+14. Every switched load is off by default in hardware. The control line of each transistor,
+    driver or relay has a pull resistor to its off state (for a MOSFET, tens of kΩ from gate
+    to source), so the load stays off with the microcontroller unpowered, in reset or not
+    yet programmed. Do not drive a load from a pin the microcontroller's datasheet says is
+    driven or pulsed at start-up (boot and strap pins). Firmware never makes a board safe; it
+    only turns things on.
+15. Power that leaves the board to a load goes through a current-limited switch (an eFuse, or
+    a load switch with a current limit) set just above the load's largest current, so a
+    shorted cable or load switches off that output and not the board. A module with its own
+    current limit (e.g. a motor driver) counts.
+16. A TVS diode across the power input, after the fuse. Its working (stand-off) voltage is at
+    or above the highest normal supply voltage, and its clamping voltage is below the lowest
+    absolute maximum rating of the parts it feeds.
+17. No part runs at its rating. Keep to these shares of the datasheet rating (NASA
+    PD-ED-1201), at the worst case the board can see: capacitors 60 % of rated voltage
+    (Parts step 2 is stricter; it applies), resistors 60 % of rated power, diodes and
+    transistors 75 % of rated voltage and 50 % of rated power, connectors and relays 50 % of
+    rated current. The pre-fab audit lists every part in a power path with its stress and
+    its rating.
+
+**Design for bring-up and rework.** A first board is powered up in stages, and a fault on it
+can be found with a multimeter and fixed with a soldering iron.
+
+18. Between each regulator's output and what it feeds: an open solder jumper, closed by hand
+    once the rail measures right, or a 0 Ω link left unfitted on the first build. Either
+    carries the rail's full current. No chip sees a rail that has not been measured.
+19. An LED on every rail, not only the input, so a missing rail is seen without a meter.
+20. Test pads, labelled with the net name on the silkscreen: every rail; ground at least
+    twice, far apart, one of them a loop or post that a probe's ground clip holds on to;
+    every signal that leaves the board; programming, debug and serial lines.
+21. A manual override for each switched output: a pad or two-pin header on the control line,
+    on the load's side of a series resistor from the microcontroller pin, so the output can
+    be held on or off by hand with no firmware running.
+22. Read the assembler's requirements page before layout and add what it asks for: fiducials
+    (KiCad's `Mechanical:Fiducial`), tooling holes, edge rails, clearance from the board edge.
+23. Where a part comes in several packages, choose one whose leads are visible (SOIC, TSSOP,
+    SOT-23, pitch 0.65 mm or more) over a leadless one (QFN, DFN, BGA): it can be probed,
+    inspected by eye and resoldered with an iron. Prefer through-hole connectors.
+24. Write the bring-up plan (section 7, step 3) with the schematic. A step in it that cannot
+    be done on this board (nothing to measure at, no way to isolate) is a missing feature.
+
 ## 4. Layout
 
 1. Take the board outline and mounting holes from the mechanical CAD, not by eye. Export the
@@ -117,7 +172,11 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
    signal track 0.25 mm, clearance 0.2 mm, via 0.6 mm pad with 0.3 mm drill, copper 0.5 mm
    from the board edge. Size power tracks from the current with KiCad's calculator
    (IPC-2221, 10 °C rise, external layer), never under 0.5 mm except where it narrows into a
-   smaller pad.
+   smaller pad. IPC-2152 is the newer standard for track current; the calculator uses the
+   older IPC-2221 formula, generally the more cautious of the two. IPC-2221 also sets the
+   spacing between conductors by voltage: for a net above the logic rails (e.g. 24 V or
+   48 V), take its clearance from the calculator's Electrical Spacing table, not from the
+   comfortable value.
 **Placement** decides most of how good the routing can be. Finish it, and have it looked at,
 before routing.
 
@@ -197,6 +256,9 @@ supply).
    the wrong rail, strap pins, regulator feedback dividers (recompute the output with the
    datasheet formula for the exact part variant), missing pull-ups, crystal load capacitors,
    connector pinouts against the mating part, polarity of diodes, LEDs and electrolytics.
+   Then Schematic steps 13 to 23, one by one: each line that leaves the board, each switched
+   load's state with the microcontroller in reset, each power-path part's stress against
+   its rating.
 3. Check the layout from the file: the routing audit and renders (Layout steps 15 and 16),
    unrouted nets, power nets left in the Default net class,
    stale zones (refill and compare), decoupling distance, keep-outs.
@@ -224,16 +286,27 @@ supply).
 
 ## 6. Releasing a board
 
-1. Confirm the change is approved. Releasing is not approval.
+1. Export the outputs before the design review, so the reviewer sees the actual files. Order
+   nothing until the design is approved: exporting is not approval.
 2. Run the checks and save the reports:
    - `kicad-cli sch erc --output erc.rpt <project>.kicad_sch`
    - `kicad-cli pcb drc --output drc.rpt <project>.kicad_pcb`
-3. Create an output folder named by the board's PN and revision, and export into it:
+3. Save the project in version control (e.g. a git commit) and note the version; export from
+   that version only. Create an output folder named by the board's PN, revision and a short
+   name, and export into it:
    - Gerbers and drill files (`kicad-cli pcb export gerbers`, `kicad-cli pcb export drill`);
    - pick-and-place file (`kicad-cli pcb export pos`) for assembled boards;
    - BOM with PN, quantity and reference designators (`kicad-cli sch export bom`);
    - schematic PDF (`kicad-cli sch export pdf`) and STEP (`kicad-cli pcb export step`);
-   - the ERC and DRC reports and the pre-fab audit.
+   - an assembly drawing where any part is fitted by hand (e.g. through-hole parts the
+     assembler leaves off): a PDF of the fabrication and silkscreen layers with the outline,
+     reference designators and title block (`kicad-cli pcb export pdf --mode-single
+     --include-border-title --layers F.Fab,F.SilkS,Edge.Cuts`, and the bottom with
+     `B.Fab,B.SilkS,Edge.Cuts --mirror` if parts are fitted there). Check that every
+     hand-fitted part shows its reference and its pin 1 or polarity;
+   - the ERC and DRC reports, the pre-fab audit and the bring-up plan (section 7, step 3).
+
+   Set the title-block status on each PDF export (`-D STATUS=...`).
 4. Apply any fabricator-specific changes (component rotation offsets, BOM column names) only to
    the exported files, never to the native footprints.
    - **Rotation offsets.** An assembler places parts from its own footprint library, not from
@@ -260,9 +333,63 @@ supply).
    over a code alone; add a 2D code where the box fits both. Record each board's number, with
    the fabricator's order number, where the build records who built what, and write both into
    the board's ID memory if it has one. A plain number needs no reader.
-3. First power-up on a bench supply with the current limit just above the expected draw and
-   modules unplugged: check each rail at its test point, then plug modules in one at a time.
-   Record what was found; a fix goes into the design before the next build.
+3. **The bring-up plan** is written with the design and reviewed with it. One line per step:
+   what to do, where to measure (the test pad), the expected value with its tolerance, and
+   what a wrong reading points to. In this order:
+   - before power: look at every joint and every polarized part (hand-soldered joints are
+     judged against IPC-A-610 class 2; NASA's workmanship pictorial reference shows good and
+     bad joints for free); measure the resistance from each rail to ground;
+   - input only: rail jumpers open, modules and loads unplugged, a bench supply with its
+     current limit just above the expected draw. Check the input rail after the protection;
+   - each regulator in turn: measure its output at the test pad, then close its jumper and
+     note the current drawn;
+   - switched outputs: each is off with the microcontroller unprogrammed and held in reset;
+     then operate each by its manual override; then program the board and operate each from
+     firmware;
+   - modules and off-board loads plugged in one at a time, with the power off while plugging.
+4. Carry out the plan and record every reading. Stop at the first wrong one and find the cause
+   before going on. A fix goes into the design before the next build.
+
+## Sources
+
+Read on 2026-12-08 unless noted. Numbers above come from these; rules without a number are
+house practice. Standards that are sold (IPC, IEC) are cited by number only; their text and
+tables are not reproduced here.
+
+- Adom wiki skills (Adom Industries Inc., read 2026-12): ideas for the approach, library
+  rules, footprint checks, conventions and the pre-fab audit, rewritten in our own words.
+  "KiCad Board Audit" https://wiki.adom.inc/adom/kicad-board-audit ;
+  "kicad-library-install" https://wiki.adom.inc/adom/kicad-library-install ;
+  "PCB Footprint Creator" https://wiki.adom.inc/adom/footprint-creator ;
+  "electrical engineering" https://wiki.adom.inc/adom/electrical-engineering
+- The chosen fabricator's capabilities and assembly-requirements pages (named in the
+  organization add-on): design-rule limits, fiducials, tooling holes, edge rails.
+- Each part's datasheet and the manufacturer's reference design: every circuit value.
+- KiCad Library Convention: symbols and footprints, courtyard clearance.
+  https://klc.kicad.org/
+- KiCad PCB Calculator manual: Track Width (IPC-2221 formula) and Electrical Spacing.
+  https://docs.kicad.org/9.0/en/pcb_calculator/pcb_calculator.html
+- IPC-2221 (generic printed board design: conductor spacing by voltage, track width formula),
+  IPC-2152 (current-carrying capacity; replaced IPC-2221's conductor sizing charts in 2009),
+  IPC-7351 (land patterns), IPC-A-610 (acceptability of electronic assemblies; class 2 is
+  dedicated-service products, between general and high-performance).
+- IEC 61000-4-2 (ESD immunity test; levels as summarized in TI SLVA711 and ST AN5241).
+- NASA Preferred Reliability Practice PD-ED-1201, "EEE Parts Derating" (Goddard Space Flight
+  Center), table 1: the derating shares in Schematic step 17.
+  https://extapps.ksc.nasa.gov/Reliability/Documents/Preferred_Practices/1201.pdf
+- NASA Workmanship Standards pictorial reference (2002): photos of acceptable and
+  unacceptable solder joints. https://workmanship.nasa.gov/
+- Texas Instruments, "ESD Protection Layout Guide" (SLVA680): clamp at the connector, short
+  ground path. https://www.ti.com/lit/pdf/slva680
+- Texas Instruments SLAA530 (system-level ESD): series resistor between the clamp and the
+  chip, and how to size it. https://www.ti.com/lit/pdf/slaa530
+- Texas Instruments SLVAF66 (motor driver design): gate-to-source pull-down, tens to hundreds
+  of kΩ. https://www.ti.com/lit/pdf/slvaf66
+- Texas Instruments, "Basics of eFuses" (SLVA862). https://www.ti.com/lit/pdf/slva862
+- Littelfuse TVS diode selection (stand-off voltage at or above the circuit's peak operating
+  voltage). https://www.littelfuse.com/products/tvs-diodes
+- Texas Instruments SPRAD21 (hardware design guide): 0 Ω links or jumpers in line with supply
+  rails on prototype builds. https://www.ti.com/lit/pdf/sprad21
 
 ## Using this with minimalQMS
 
@@ -270,25 +397,96 @@ Skip this section if your project does not use
 [minimalQMS](https://github.com/kelvinchow23/minimal-qms-rulebook). Everything above stands
 without it.
 
-Carries out SOP-002 (part numbers, revisions) and SOP-004 (build package) for boards. Not yet
-used on a project: check each step against `minimal-qms-rulebook` `docs/INTERFACES.md` on first
-use.
+Carries out SOP-002 (part numbers, revisions, lifecycle) and SOP-004 (build package) for
+boards. Not yet used on a project: check each step against `minimal-qms-rulebook`
+`docs/INTERFACES.md` on first use.
+
+A git commit of the KiCad project plays the part a CAD version plays elsewhere (e.g. a Fusion
+version): a revision letter points to one commit. Merge pull requests with a merge commit, not
+squash or rebase, so a recorded commit stays in `main`'s history.
 - **Requirements** (section 1) are drafted with the product's other design inputs, for the
   same review.
-- **Approval** before release is an SOP-003 review, or a change request (SOP-001) after release.
-  The pre-fab audit goes into the review package.
-- **Names and places:** the outputs are make files of the build document (appendix A02), named
-  as INTERFACES "Release file names" says; if the team has changed the names there, use those.
+- **Names and places:** the outputs are make files of the build document (appendix A02), in
+  `02_design/build_document/make_files/<PN>_rev<X>_<short-name>/` with the bare PCB's PN, e.g.
+  `PRX-0002_revB_driver-pcb/`. Files a person opens are named `<PN>_<short-name>_rev_<X>.<ext>`
+  (e.g. `PRX-0002_driver-pcb-schematic_rev_B.pdf`); fabrication files (Gerbers, drill,
+  placement, BOM) keep the names KiCad or the fabricator's tool gives them. These
+  are the defaults in INTERFACES "Release file names"; if the team has changed them there,
+  use those.
+- **Title-block status** (section 3, step 7): `Draft`, `Approved for build, <approval
+  reference>` or `Released <YYYY-MM-DD>` (SOP-002 section 5).
 - **BOM:** write the board's lines into the assembly's `bom.csv`, with the reference designators.
   The bare PCB is a custom part made by a fabricator; the assembled board is an assembly.
-- **Design source:** record the KiCad project and its tag as the design source, e.g.
-  `KiCad: electronics/driver/driver.kicad_pro (tag PRX-0002-revB)`.
-- Commit the outputs and the BOM together, in one pull request (SOP-001). After it is merged,
-  tag the merge commit with the name in the design source.
+- **Design source** in the build document's title block and the A02 README: the KiCad project
+  and its commit, e.g. `KiCad: electronics/driver/driver.kicad_pro (commit 3f4d781)`; from G3,
+  its tag (`tag PRX-0002-revB`).
 - **Ordering** follows the purchasing skill. **Bring-up results** go on the build's traveller.
 - **Traceability:** the traveller has a field for each board's serial number and its
   fabricator order number (Ordering, step 2), and the order number also goes into
   `purchases.csv`. A board then leads back to its order, and the order to its files.
+
+### Adopting an existing KiCad project
+
+For a board that already exists and is being brought under minimalQMS so it can be rebuilt
+(SOP-004 section 7a). The aim is a package the board can be rebuilt from, not a better board.
+
+1. **Freeze what was found.** Before any edit, record in `02_design/as_found/` (e.g. a line
+   in its version list) the commit that holds the KiCad project exactly as found: project,
+   schematic, board, libraries and library tables, committed first if they are not yet in
+   git. Copy the fabrication outputs the boards were made from (Gerbers, BOM, placement file,
+   the fabricator's order files) into `02_design/as_found/` unchanged, and never edit them.
+2. **Inventory the board against the built boards** in the as-found inventory
+   (`02_design/as_found/inventory.csv`): every component in the schematic and on the boards.
+   Each hand rework on a built board (bodge wire, cut track, changed value, part added or left
+   off) is a line of its own (`in_cad: wrong`, the rework in `notes`), with the decision on
+   which is right (SOP-004 section 7a). A rework the board cannot work without is carried
+   into the design.
+3. **Then bring the project to this skill's standard where a rebuild needs it,** one commit at
+   a time: libraries in the project folder (section 2, step 5), a `PN` field on every symbol
+   (section 3, step 2), the title blocks (section 3, step 7).
+4. **Do not improve the board** while doing this: no re-routing, redrawing or part swaps.
+   Change only what the board cannot be rebuilt without (a part no longer sold, a rework from
+   step 2), and note the rest, including what ERC, DRC and the pre-fab audit find, as future
+   improvements (SOP-004 section 11).
+5. **Check:** where as-found Gerbers exist, those exported from the adopted project match them
+   layer by layer (e.g. in KiCad's GerbView), apart from the recorded changes; and the BOM read
+   from the schematic has every inventory line that ends as a BOM line.
+
+### Approval and release
+
+A board is approved for build at G2 and released at G3, once units built from it pass their
+tests (SOP-002 section 5); after that, a change goes through an ECR and a new revision. The
+only tag is the one at G3.
+
+Before the review:
+1. Run the pre-fab audit (section 5). The title blocks carry the letter the approval will give.
+2. Commit the KiCad project and export the outputs from that commit (section 6) with
+   `-D STATUS=Draft`. Add the KiCad project as a zip (project, schematic, board, project
+   libraries and library tables) as the backup of the CAD. All of it goes into the build
+   document's make-files appendix, `03_build_package/<assembly PN>-A02_make_files_rev_<X>.zip`,
+   with a README that lists each file and the commit it came from.
+3. Put the outputs, the BOM and the pre-fab audit in the review package (SOP-003). The
+   approver opens them.
+
+After the G2 approval (approval is not release):
+4. Check that no KiCad file has changed since the exported commit (`git diff <commit> --
+   <project folder>` is empty). If one has, re-export and bring it back to the approver.
+5. Re-export the PDFs with `-D STATUS="Approved for build, <approval reference>"`, record the
+   commit in the A02 README and the design source, and merge to `main`. Do not tag. Boards
+   may now be ordered.
+
+While building and testing (before release):
+6. A fix found in a build is a pull request approved by the approver, with the reason in the
+   PR and on the traveller of the build that found it. It keeps the revision letter: re-export
+   into the same output folder (git keeps the earlier files) and record the new commit in the
+   A02 README and the design source. Each build records the commit its boards were made from.
+
+At release (G3; or an ECO after release):
+7. Check again that the outputs come from the latest commit of the KiCad project, re-export the
+   PDFs with `-D STATUS="Released <YYYY-MM-DD>"`, set the build document's status to Released
+   with the date (released file names gain `_YYMMDD`) and commit. After the merge, tag the
+   merge commit `<PN>-rev<X>` with a GitHub Release (SOP-002 section 5). From then on the
+   output folder is never changed; a change is a new revision in a new folder.
 
 Neither this skill nor an organization add-on may contradict an SOP.
 
