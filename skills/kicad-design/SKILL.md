@@ -157,7 +157,7 @@ can be found with a multimeter and fixed with a soldering iron.
 23. Where a part comes in several packages, choose one whose leads are visible (SOIC, TSSOP,
     SOT-23, pitch 0.65 mm or more) over a leadless one (QFN, DFN, BGA): it can be probed,
     inspected by eye and resoldered with an iron. Prefer through-hole connectors.
-24. Write the bring-up plan (section 7, step 2) with the schematic. A step in it that cannot
+24. Write the bring-up plan (section 7, step 3) with the schematic. A step in it that cannot
     be done on this board (nothing to measure at, no way to isolate) is a missing feature.
 
 ## 4. Layout
@@ -304,7 +304,7 @@ supply).
      --include-border-title --layers F.Fab,F.SilkS,Edge.Cuts`, and the bottom with
      `B.Fab,B.SilkS,Edge.Cuts --mirror` if parts are fitted there). Check that every
      hand-fitted part shows its reference and its pin 1 or polarity;
-   - the ERC and DRC reports, the pre-fab audit and the bring-up plan (section 7, step 2).
+   - the ERC and DRC reports, the pre-fab audit and the bring-up plan (section 7, step 3).
 
    Set the title-block status on each PDF export (`-D STATUS=...`).
 4. Apply any fabricator-specific changes (component rotation offsets, BOM column names) only to
