@@ -51,14 +51,25 @@ part, `PPP-A-NNNN` for an assembly and `CCC-NNNN` for an off-the-shelf part (OTS
    point to specific versions. Do not keep `revA`, `WIP` or `vN` copies: copies break
    references and leave several files claiming one PN. The frozen copy of a released revision
    is its exported file, named with the revision.
+   This holds even when a new revision shares no geometry with the last one (a housing redrawn
+   from scratch): build it in the same design, after the released version. Clear the timeline
+   there and model the new part; the earlier revision stays in its milestone and the history
+   stays in one design. Never model a revision in a new design and renumber it afterwards: its
+   history then starts apart from the part's, and renaming a design does not rename its root
+   component, so the old name stays in assemblies and STEP files.
+   Before modelling a replacement for an existing part, settle with the human whether it is a
+   new revision or a new PN (rule 7), and open a new design only for a new PN.
 7. Make a copy only when:
-   - the change is not interchangeable (the new part cannot replace the old one everywhere):
-     "Save as" a new design with its new PN; or
+   - the change takes a new PN (SOP-002: the new part cannot replace the old one everywhere, and
+     it is not a part redesigned together with its assembly): "Save as" a new design with its new
+     PN; or
    - you are exploring an idea that may be thrown away: copy to a scratch design named
      `scratch - <idea>`, with no PN. Bring the chosen geometry back into the PN design, then
      move the scratch design to `Obsolete`.
 8. Never delete a design that has been released (it has a milestone). When it is
    retired, move it to `Obsolete` and prefix its name with `OBSOLETE`. PNs are never reused.
+   A later revision does not retire a design: the design carries on with the new revision, and
+   the earlier one lives in its milestone. `Obsolete` is only for a PN that is no longer used.
    A draft that was never released and has been replaced, e.g. a rough
    model swapped for an accurate one, may be deleted.
 9. The latest version of a design is work in progress. Before a release, check that the
@@ -147,7 +158,9 @@ there, for any CAD tool. The rules below are the Fusion side for printed parts.
    supplier model, the manufacturer's data or a measurement as **unconfirmed**, in the design's
    description and to whoever reviews the design, until a human confirms it.
 7. Name each OTS component `<CCC-NNNN> <short name>` and set its Part Number property.
-   Allocate the PN first with the OTS library's `new_pn.py`.
+   Allocate the PN first with the OTS library's `new_pn.py`,
+   pushed straight to the library's `main` (purchasing skill, "Adding a part to the
+   OTS library").
 8. Give a downloaded model its PN name before it goes into Fusion. The design's root component,
    which every assembly shows, takes the name of the STEP file's top-level product, not the
    file name, and nothing renames it afterwards. Either set that product name with
