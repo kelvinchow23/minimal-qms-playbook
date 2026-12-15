@@ -45,10 +45,11 @@ mechanical CAD), layer count (2 unless there is a reason), fabricator, and who a
 
 ## 2. Parts and libraries
 
-1. Every part has an OTS PN before it goes on the board (OTS library, `new_pn.py`), with
-   `manufacturer_pn`, and for fabricator assembly the fabricator's part number in
-   `supplier_pn`. For fabricator assembly prefer parts the fabricator stocks (its basic or
-   preferred list): fewer setup fees and no shortages.
+1. Every part has an OTS PN before it goes on the board (OTS library, `new_pn.py`, pushed
+   straight to its `main`: purchasing skill), with `manufacturer_pn`, and for fabricator
+   assembly the fabricator's part number in `supplier_pn`. For fabricator assembly prefer
+   parts the fabricator stocks (its basic or preferred list): fewer setup fees and no
+   shortages.
 2. Prefer commodity passives in 0603 or 0805; they can be reworked by hand. Capacitors: C0G up
    to about 1 nF, X7R above, rated at least twice the rail voltage.
 3. Footprints and symbols, in this order: KiCad's own libraries; the manufacturer's or
@@ -211,6 +212,8 @@ before routing.
 14. Silkscreen: every reference designator beside its part, all reading the same way (at most
     two orientations), clear of pads and vias; pin 1, connector pin names and polarity; the PN
     and revision (e.g. `PRX-0002 rev B`). Text at least 1.0 mm high, lines at least 0.15 mm.
+    Leave room beside the PN for a per-board serial number (Ordering, step 2): a solid
+    silkscreen box of the size the fabricator asks for, clear of pads, holes and vias.
 
 **Agents check their own layout before showing it.**
 
@@ -227,7 +230,25 @@ before routing.
 
 ## 5. Pre-fab audit
 
-Before every review and before ordering. The agent writes the report; the human reads it.
+**Mandatory, and independent.** No board goes to an approval review, is released or is ordered
+without it. The designer's own checks do not count: a designer does not see their own
+mistakes, and ERC, DRC and the routing audit pass boards that cannot be built or plugged in
+(a connector facing into the board, tracks under a standoff, a ground return thinner than its
+supply).
+
+- **Who.** A fresh agent session, or a person, that did not do the design. Use two reviewers,
+  started separately: one for the schematic, one for the layout. Give each the design files,
+  the requirements and the datasheets, and ask it to find faults. Never give it the
+  designer's conclusions or list of known issues. A reviewer changes nothing; it works on
+  copies.
+- **When.** After the last change to the schematic or the layout. A change made after the
+  audit, including a fix the audit asked for, is audited again by a fresh reviewer (the
+  changed part is enough).
+- **What happens to the findings.** The reviewer writes the report; the human reads it and
+  accepts or rejects each finding. A rejected finding keeps its reason in the report. Every
+  critical and high finding is fixed, or accepted in writing by the human, before ordering.
+- If no audit was done, say so plainly wherever the board's status is reported. Never
+  describe a board as ready on tool results alone.
 
 1. Run ERC and DRC (`kicad-cli sch erc`, `kicad-cli pcb drc --schematic-parity`) and read every
    exclusion and silenced rule. Each one left has a written reason.
@@ -241,10 +262,27 @@ Before every review and before ordering. The agent writes the report; the human 
 3. Check the layout from the file: the routing audit and renders (Layout steps 15 and 16),
    unrouted nets, power nets left in the Default net class,
    stale zones (refill and compare), decoupling distance, keep-outs.
-4. Confirm every suspicion against the datasheet or the evaluation board's schematic before
+4. Check what the tools cannot see:
+   - every connector: the mating side faces where the cable or plug comes from, with nothing
+     in front of it, and the pin order matches the mating part and the cable end to end,
+     from the cable's own drawing (a reversed cable must not put a supply on a signal pin).
+     Run [pcb_connector_check.py](pcb_connector_check.py) on each board: it flags a cable
+     connector that faces into the board or has a part in the plug's path. Run
+     [cable_check.py](cable_check.py) on each pair of connectors a cable joins: it shows
+     what meets what with a straight and with a reversed cable. The scripts do not replace
+     the manufacturer's drawings: the mating side and the cable's wiring are read there;
+   - every net that carries real current, traced end to end, supply and return: the
+     narrowest width and the number and size of vias, against the current;
+   - planes: solid under the paths that use them (no tracks on them, no slots cut by rows
+     of pin or via clearances);
+   - hardware: standoffs, screw heads and washers clear of copper on both sides;
+   - boards and modules that stack: heights, mounting holes and access, from the parts'
+     drawings.
+5. Confirm every suspicion against the datasheet or the evaluation board's schematic before
    reporting it.
-5. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
-   and fix, then a short "checked and correct" list so the reviewer sees what was covered.
+6. Report by severity (critical, high, medium, low) with reference, pin, evidence, page cited
+   and fix, then a short "checked and correct" list so the reviewer sees what was covered,
+   and a list of what could not be checked and why.
 
 ## 6. Releasing a board
 
@@ -271,6 +309,17 @@ Before every review and before ordering. The agent writes the report; the human 
    Set the title-block status on each PDF export (`-D STATUS=...`).
 4. Apply any fabricator-specific changes (component rotation offsets, BOM column names) only to
    the exported files, never to the native footprints.
+   - **Rotation offsets.** An assembler places parts from its own footprint library, not from
+     KiCad's, and applies the placement file's rotation to it. Where its footprint is drawn at a
+     different zero angle (JLCPCB's LCSC/EasyEDA footprints often are), the part lands 90 or
+     180 degrees off although the board is right. Keep the offsets in the export script as a
+     table keyed by the assembler's part number (e.g. LCSC), with where each value came from.
+     An offset depends on the part, not only the package: two TSSOPs can differ.
+   - Find each offset by comparing pin 1 of the assembler's footprint with KiCad's: fit its
+     pads to KiCad's pads for each part (JLCPCB's footprint data is on EasyEDA), or read it off
+     the placement preview. Bottom-side parts take the offset with the opposite sign.
+   - A part whose footprint could not be compared is listed in the order notes, for the
+     placement preview (Ordering, step 1).
 5. Never overwrite a released output folder. A new revision gets a new folder.
 
 ## 7. Ordering and bring-up
@@ -278,7 +327,13 @@ Before every review and before ordering. The agent writes the report; the human 
 1. Upload the Gerbers, BOM and placement file to the fabricator and check its placement
    preview part by part: rotation and pin 1 of every IC and polarized part. Correct rotations
    in the exported files (Releasing, step 4). Stop at the quote; a person places the order.
-2. **The bring-up plan** is written with the design and reviewed with it. One line per step:
+   Upload nothing that has not had its pre-fab audit (section 5) on these exact files.
+2. Order a per-board serial number where the fabricator offers one, printed in the box left for
+   it (Layout, rule 14): it ties each board to its order. Prefer a number a person can read
+   over a code alone; add a 2D code where the box fits both. Record each board's number, with
+   the fabricator's order number, where the build records who built what, and write both into
+   the board's ID memory if it has one. A plain number needs no reader.
+3. **The bring-up plan** is written with the design and reviewed with it. One line per step:
    what to do, where to measure (the test pad), the expected value with its tolerance, and
    what a wrong reading points to. In this order:
    - before power: look at every joint and every polarized part (hand-soldered joints are
@@ -292,7 +347,7 @@ Before every review and before ordering. The agent writes the report; the human 
      then operate each by its manual override; then program the board and operate each from
      firmware;
    - modules and off-board loads plugged in one at a time, with the power off while plugging.
-3. Carry out the plan and record every reading. Stop at the first wrong one and find the cause
+4. Carry out the plan and record every reading. Stop at the first wrong one and find the cause
    before going on. A fix goes into the design before the next build.
 
 ## Sources
@@ -366,6 +421,9 @@ squash or rebase, so a recorded commit stays in `main`'s history.
   and its commit, e.g. `KiCad: electronics/driver/driver.kicad_pro (commit 3f4d781)`; from G3,
   its tag (`tag PRX-0002-revB`).
 - **Ordering** follows the purchasing skill. **Bring-up results** go on the build's traveller.
+- **Traceability:** the traveller has a field for each board's serial number and its
+  fabricator order number (Ordering, step 2), and the order number also goes into
+  `purchases.csv`. A board then leads back to its order, and the order to its files.
 
 ### Adopting an existing KiCad project
 

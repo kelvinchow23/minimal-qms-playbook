@@ -1,8 +1,8 @@
 # minimal-qms-playbook
 
 Work instructions for hardware development: how to model in Fusion, Onshape or KiCad, design a
-part so it can be made and assembled, write assembly instructions, order parts, 3D print, set
-up a Raspberry Pi.
+part so it can be made and assembled, write assembly instructions, order parts, 3D print, check
+a design for heat and airflow, set up a Raspberry Pi.
 
 Each work instruction is a `SKILL.md`: plain Markdown that a person reads as an instruction
 and an agent loads as a skill. One file serves both, so the two can't drift apart.
@@ -23,6 +23,7 @@ section if you do not use minimalQMS.
 | [onshape-cad](skills/onshape-cad/SKILL.md) | The same, in Onshape |
 | [design-for-x](skills/design-for-x/SKILL.md) | Designing a part or assembly so it is easy to make (3D printing by default, machining, other processes), assemble and service, in any CAD tool |
 | [kicad-design](skills/kicad-design/SKILL.md) | Schematic and PCB design in KiCad, and releasing a board |
+| [simulation](skills/simulation/SKILL.md) | Checking a design for heat or airflow before it is built: a calibrated thermal network, then CFD in Ansys Fluent, without running the computer out of memory |
 | [assembly-instructions](skills/assembly-instructions/SKILL.md) | Writing the assembly instruction for an in-house assembly |
 | [purchasing](skills/purchasing/SKILL.md) | Ordering parts for a build and recording the order |
 | [3d-printing](skills/3d-printing/SKILL.md) | Slicing the released STLs for a build (Bambu Studio 3MF), recording the prints, and releasing the proven plates |
