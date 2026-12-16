@@ -10,6 +10,8 @@ Usage:
 --printer P1S | H2S       the printer (Bambu Lab, 0.4 mm nozzle). Profiles are Bambu's own system
                           presets: 0.20 mm Standard, Bambu PETG HF, Textured PEI plate.
 --filament NAME           a Bambu system filament preset instead of PETG HF for that printer.
+--accept-warnings         write the plate even if Bambu Studio warns about it (e.g. floating regions
+                          that need supports). Only after a human has looked at the warning.
 --log PRINT_LOG.csv       add one row per part to the build's print log (builds/B00n/print_log.csv),
                           state "sliced"; print_log.py (organization add-on) updates it from the
                           printer as the plate prints.
@@ -115,6 +117,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--filament")
     ap.add_argument("--log")
+    ap.add_argument("--accept-warnings", action="store_true")
     args = ap.parse_args()
 
     presets = dict(PRINTERS[args.printer])
@@ -163,6 +166,14 @@ def main():
         res = json.load(open(os.path.join(work, "result.json"), encoding="utf-8"))
         if res.get("return_code") != 0:
             sys.exit(f"Bambu Studio: {res.get('error_string')} (code {res.get('return_code')})")
+        # Bambu Studio's slicing warnings (the ones its window shows), e.g. "floating regions": a part
+        # lying the wrong way up, or one that needs supports. Stop unless a human accepted them.
+        warns = [(p.get("id"), p.get("warning_message")) for p in res.get("sliced_plates", []) if p.get("warning_message")]
+        for pid, msg in warns:
+            print(f"  WARNING, plate {pid}: {msg}")
+        if warns and not args.accept_warnings:
+            sys.exit("Bambu Studio warned about the plate: not writing it. Re-orient the part (e.g. :flip) or fix the "
+                     "design; use --accept-warnings only after a human has looked at it.")
         sliced = os.path.join(work, out_name)
         fil = json.load(open(files["filament"], encoding="utf-8"))
         first_temp = (fil.get("nozzle_temperature_initial_layer") or ["0"])[0]

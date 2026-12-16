@@ -58,6 +58,10 @@ The test is the same for every printer: two models bundled with Bambu Studio
    - Profiles are Bambu's own system presets (0.20 mm Standard, Bambu PETG HF, Textured PEI
      plate), so the file is reproducible on any Bambu Studio install. `--printer` is P1S or H2S
      (0.4 mm nozzle); make one file per printer the human might use and let them pick.
+   - The script stops when Bambu Studio warns about the plate (the warnings its window shows,
+     e.g. "floating regions": a part the wrong way up, or one that needs supports). Re-orient
+     the part (e.g. `:flip`), or take the warning to the human as a finding against the
+     design. `--accept-warnings` writes the plate anyway, only after the human has seen it.
 3. Check the plate thumbnail in the 3MF (`Metadata/plate_1.png`): every part on the plate, each
    the right way up. Report the print time and filament use the script prints. When the parts do
    not fit on one plate the file holds several (`plate_2.png`, ...), and the script lists what is
