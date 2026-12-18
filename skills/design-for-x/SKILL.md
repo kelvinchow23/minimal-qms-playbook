@@ -61,6 +61,19 @@ it do not apply.
 8. **Corners are not sharp.** An outside corner prints with a radius of about the nozzle size;
    do not rely on a sharp corner to locate a part.
 
+### Colour inlays
+A mark or window in a second colour (a reference band, a label, an indicator) is printed in place
+on a printer with a filament changer, not painted or glued on.
+1. **Model the inlay as its own body** that fills a pocket in the part exactly, flush with the
+   surface. A pocket about 0.6 mm deep (three layers) is enough to be seen.
+2. **Same material family as the part.** PLA does not bond to PETG.
+3. **Keep the second colour to few layers.** Every layer that holds both colours costs a
+   filament change, with time and purged grams. A band across a few layers, or a mark on a top
+   face, is cheap; a stripe that runs up the whole part is not.
+4. **Export each body as its own STL, in the same coordinates,** and name the inlay after its
+   part (e.g. `<PN>_<name>_band_inlay_rev_A.stl`). The slicer puts them back together (the
+   [3d-printing](../3d-printing/SKILL.md) skill).
+
 ### Snaps
 
 1. Do not print a snap arm standing up (along Z); it breaks at a layer.

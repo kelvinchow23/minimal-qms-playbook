@@ -58,10 +58,27 @@ The test is the same for every printer: two models bundled with Bambu Studio
    - Profiles are Bambu's own system presets (0.20 mm Standard, Bambu PETG HF, Textured PEI
      plate), so the file is reproducible on any Bambu Studio install. `--printer` is P1S or H2S
      (0.4 mm nozzle); make one file per printer the human might use and let them pick.
+   - **Two colours in one part** (e.g. a reference band inlaid in a second colour): the design
+     exports each body as its own STL, in the same coordinates. Join them with `+`, give each
+     body its filament with `@N`, and give one `--filament` per filament, in order:
+
+     ```
+     python slice_bambu.py --printer P1S --out <build folder>/<build>_print_P1S_ring.3mf \
+         --filament "Bambu PLA Matte=#000000" --filament "Bambu PLA Basic=#FFFFFF" \
+         --part "<make files>/<PN>_ring_rev_A.stl+<make files>/<PN>_ring_band_inlay_rev_A.stl@2:2"
+     ```
+
+     The bodies print as one object, each copy its own object. `=#RRGGBB` is the colour in
+     the preview; the printer suffix of a preset name may be left off. The bodies of one part
+     must be one material family (PLA with PLA; PLA does not bond to PETG): the script stops
+     otherwise. The script reports the grams of each filament. How to model the inlay is in
+     design-for-x (Colour inlays).
    - The script stops when Bambu Studio warns about the plate (the warnings its window shows,
      e.g. "floating regions": a part the wrong way up, or one that needs supports). Re-orient
      the part (e.g. `:flip`), or take the warning to the human as a finding against the
      design. `--accept-warnings` writes the plate anyway, only after the human has seen it.
+     Bambu Studio's notes on the plate (e.g. the bed is hotter than the filament's softening
+     temperature) are printed but do not stop it: pass them on to the human.
 3. Check the plate thumbnail in the 3MF (`Metadata/plate_1.png`): every part on the plate, each
    the right way up. Report the print time and filament use the script prints. When the parts do
    not fit on one plate the file holds several (`plate_2.png`, ...), and the script lists what is
@@ -87,10 +104,12 @@ make files, so anyone building more units prints the parts the same way without 
 ## Sending a plate to the printer
 1. Before sending, read the printer's AMS (organization add-on: `bambu_status.py`, read-only) and
    check a slot holds the filament the plate was sliced for. Tell the human which slot; flag a
-   mismatch (e.g. only PLA loaded for a PETG part).
+   mismatch (e.g. only PLA loaded for a PETG part). For a two-filament plate, name a slot for
+   each filament (filament 1, filament 2) and check its colour too.
 2. Show the human the plate preview, print time and filament use; send only on their OK.
 3. Open the plate in Bambu Connect (organization add-on: `bambu_connect_send.py <plate.3mf>`). The
-   human picks the printer and the AMS slot and presses Print there; the agent never prints.
+   human picks the printer and the AMS slot for each filament and presses Print there; the agent
+   never prints.
 4. Do not wait on a print or watch it in the background: prints can run for many hours. The
    printer's own app notifies the human, who tells the agent when it has finished or failed. The
    agent then updates the print log (the real start and finish times come from the printer's task
