@@ -241,12 +241,16 @@ supply).
   the requirements and the datasheets, and ask it to find faults. Never give it the
   designer's conclusions or list of known issues. A reviewer changes nothing; it works on
   copies.
-- **When.** After the last change to the schematic or the layout. A change made after the
-  audit, including a fix the audit asked for, is audited again by a fresh reviewer (the
-  changed part is enough).
-- **What happens to the findings.** The reviewer writes the report; the human reads it and
-  accepts or rejects each finding. A rejected finding keeps its reason in the report. Every
-  critical and high finding is fixed, or accepted in writing by the human, before ordering.
+- **When.** Once, after the last change to the schematic or the layout.
+- **Fixes.** The designer fixes what the report asks for. ERC, DRC, the routing audit and a
+  check of each fixed item confirm the fixes; they are not audited again. A fresh reviewer
+  looks again only when a fix changed the netlist or a footprint, and then only at what
+  changed. After that one re-audit, anything still open goes to the human, not to another
+  round.
+- **What happens to the report.** It is kept in full beside the board's files. The human
+  does not read it line by line: a critical or high item that cannot be fixed within the
+  approved design becomes a finding for the human to decide; everything else, fixed or not
+  needed, is one agent note per report (minimalQMS: SOP-003 section 6a).
 - If no audit was done, say so plainly wherever the board's status is reported. Never
   describe a board as ready on tool results alone.
 
