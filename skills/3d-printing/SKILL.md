@@ -71,7 +71,8 @@ The test is the same for every printer: two models bundled with Bambu Studio
      The bodies print as one object, each copy its own object. `=#RRGGBB` is the colour in
      the preview; the printer suffix of a preset name may be left off. The bodies of one part
      must be one material family (PLA with PLA; PLA does not bond to PETG): the script stops
-     otherwise. The script reports the grams of each filament.
+     otherwise. The script reports the grams of each filament. How to model the inlay is in
+     design-for-x (Colour inlays).
    - The script stops when Bambu Studio warns about the plate (the warnings its window shows,
      e.g. "floating regions": a part the wrong way up, or one that needs supports). Re-orient
      the part (e.g. `:flip`), or take the warning to the human as a finding against the
